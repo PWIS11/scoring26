@@ -1,0 +1,7 @@
+"0","dec_monthly_amount <- make_decile_table(train_fe, ""monthly_amount"")"
+"0",""
+"0","nice_kable("
+"0","  dec_monthly_amount,"
+"0","  full_width = TRUE,"
+"0","  caption = ""Akceptacja oferty w decylach dla monthly_amount"""
+"0",")"

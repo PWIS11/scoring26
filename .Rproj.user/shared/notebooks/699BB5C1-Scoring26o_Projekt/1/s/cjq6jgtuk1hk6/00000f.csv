@@ -1,0 +1,7 @@
+"0","dec_refin_gap <- make_decile_table(train_fe, ""refin_gap"")"
+"0",""
+"0","nice_kable("
+"0","  dec_refin_gap,"
+"0","  full_width = TRUE,"
+"0","  caption = ""Akceptacja oferty w decylach dla refin_gap"""
+"0",")"

@@ -1,0 +1,7 @@
+"0","plot_list <- woebin_plot("
+"0","  bins_auto,"
+"0","  x = c(""monthly_amount"", ""rate_vs_competitor"", ""amount_per_fico"", ""refin_gap""),"
+"0","  line_value = ""woe"""
+"0",")"
+"0",""
+"0","plot_list$monthly_amount"

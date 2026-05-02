@@ -1,0 +1,33 @@
+"0","install.packages(c("
+"0","  ""tidyverse"","
+"0","  ""data.table"","
+"0","  ""lubridate"","
+"0","  ""skimr"","
+"0","  ""janitor"","
+"0","  ""naniar"","
+"0","  ""scorecard"","
+"0","  ""pROC"","
+"0","  ""Information"","
+"0","  ""knitr"","
+"0","  ""kableExtra"","
+"0","  ""googledrive"","
+"0","  ""tibble"""
+"0","))"
+"2","próbowanie adresu URL 'https://cran.rstudio.com/bin/windows/contrib/4.6/Information_0.0.9.zip'
+"
+"2","Content type 'application/zip'"
+"2"," length 1119666 bytes (1.1 MB)
+"
+"2","downloaded 1.1 MB
+
+"
+"1","package ‘Information’ successfully unpacked and MD5 sums checked
+"
+"1","
+"
+"1",""
+"1","Pobrane pakiety binarne są w
+	C:\Users\pioaf\AppData\Local\Temp\RtmpIj03O9\downloaded_packages"
+"1",""
+"1","
+"

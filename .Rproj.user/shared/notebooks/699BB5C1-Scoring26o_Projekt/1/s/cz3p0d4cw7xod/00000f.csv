@@ -1,0 +1,7 @@
+"0","dec_fico_x_term <- make_decile_table(train_fe, ""fico_x_term"")"
+"0",""
+"0","nice_kable("
+"0","  dec_fico_x_term,"
+"0","  full_width = TRUE,"
+"0","  caption = ""Akceptacja oferty w decylach dla fico_x_term"""
+"0",")"

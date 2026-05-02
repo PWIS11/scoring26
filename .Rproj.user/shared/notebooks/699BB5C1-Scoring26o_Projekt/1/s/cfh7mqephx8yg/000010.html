@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<style>body{background-color:white;}</style>
+<script src="lib/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="lib/bootstrap-3.3.5/css/cosmo.min.css" rel="stylesheet" />
+<script src="lib/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="lib/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="lib/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="lib/kePrint-0.0.1/kePrint.js"></script>
+<link href="lib/lightable-0.0.1/lightable.css" rel="stylesheet" />
+
+</head>
+<body>
+<table class="table" style="margin-left: auto; margin-right: auto;">
+<caption>Kubełki dla wybranych zmiennych o najwyższym potencjale predykcyjnym</caption>
+ <thead>
+  <tr>
+   <th> variable </th>
+   <th> bin </th>
+   <th> count </th>
+   <th> count_distr </th>
+   <th> neg </th>
+   <th> pos </th>
+   <th> posprob </th>
+   <th> woe </th>
+   <th> bin_iv </th>
+   <th> total_iv </th>
+   <th> breaks </th>
+   <th> is_special_values </th>
+  </tr>
+ </thead>
+<tbody>
+  <tr>
+   <td> loan_amount </td>
+   <td> [-Inf,10000) </td>
+   <td> 3080 </td>
+   <td> 0.077000 </td>
+   <td> 1021 </td>
+   <td> 2059 </td>
+   <td> 0.6685065 </td>
+   <td> 1.7516988 </td>
+   <td> 0.2875521 </td>
+   <td> 0.9682463 </td>
+   <td> 10000 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> loan_amount </td>
+   <td> [10000,14000) </td>
+   <td> 4199 </td>
+   <td> 0.104975 </td>
+   <td> 1996 </td>
+   <td> 2203 </td>
+   <td> 0.5246487 </td>
+   <td> 1.1489358 </td>
+   <td> 0.1667610 </td>
+   <td> 0.9682463 </td>
+   <td> 14000 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> loan_amount </td>
+   <td> [14000,20000) </td>
+   <td> 8150 </td>
+   <td> 0.203750 </td>
+   <td> 5286 </td>
+   <td> 2864 </td>
+   <td> 0.3514110 </td>
+   <td> 0.4374184 </td>
+   <td> 0.0428141 </td>
+   <td> 0.9682463 </td>
+   <td> 20000 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> loan_amount </td>
+   <td> [20000,30000) </td>
+   <td> 12467 </td>
+   <td> 0.311675 </td>
+   <td> 10139 </td>
+   <td> 2328 </td>
+   <td> 0.1867330 </td>
+   <td> -0.4211189 </td>
+   <td> 0.0495209 </td>
+   <td> 0.9682463 </td>
+   <td> 30000 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> loan_amount </td>
+   <td> [30000, Inf) </td>
+   <td> 12104 </td>
+   <td> 0.302600 </td>
+   <td> 11191 </td>
+   <td> 913 </td>
+   <td> 0.0754296 </td>
+   <td> -1.4558684 </td>
+   <td> 0.4215982 </td>
+   <td> 0.9682463 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> monthly_amount </td>
+   <td> [-Inf,240) </td>
+   <td> 6101 </td>
+   <td> 0.152525 </td>
+   <td> 2569 </td>
+   <td> 3532 </td>
+   <td> 0.5789215 </td>
+   <td> 1.3686085 </td>
+   <td> 0.3476300 </td>
+   <td> 0.8623532 </td>
+   <td> 240 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> monthly_amount </td>
+   <td> [240,400) </td>
+   <td> 13228 </td>
+   <td> 0.330700 </td>
+   <td> 8721 </td>
+   <td> 4507 </td>
+   <td> 0.3407167 </td>
+   <td> 0.3901588 </td>
+   <td> 0.0547957 </td>
+   <td> 0.8623532 </td>
+   <td> 400 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> monthly_amount </td>
+   <td> [400,500) </td>
+   <td> 7950 </td>
+   <td> 0.198750 </td>
+   <td> 6668 </td>
+   <td> 1282 </td>
+   <td> 0.1612579 </td>
+   <td> -0.5986377 </td>
+   <td> 0.0606766 </td>
+   <td> 0.8623532 </td>
+   <td> 500 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> monthly_amount </td>
+   <td> [500, Inf) </td>
+   <td> 12721 </td>
+   <td> 0.318025 </td>
+   <td> 11675 </td>
+   <td> 1046 </td>
+   <td> 0.0822262 </td>
+   <td> -1.3622155 </td>
+   <td> 0.3992509 </td>
+   <td> 0.8623532 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> rate_vs_competitor </td>
+   <td> [-Inf,1.6) </td>
+   <td> 22666 </td>
+   <td> 0.566650 </td>
+   <td> 15113 </td>
+   <td> 7553 </td>
+   <td> 0.3332304 </td>
+   <td> 0.3566505 </td>
+   <td> 0.0779481 </td>
+   <td> 0.2170226 </td>
+   <td> 1.6 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> rate_vs_competitor </td>
+   <td> [1.6,2.4) </td>
+   <td> 5099 </td>
+   <td> 0.127475 </td>
+   <td> 4093 </td>
+   <td> 1006 </td>
+   <td> 0.1972936 </td>
+   <td> -0.3530352 </td>
+   <td> 0.0145042 </td>
+   <td> 0.2170226 </td>
+   <td> 2.4 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> rate_vs_competitor </td>
+   <td> [2.4, Inf) </td>
+   <td> 12235 </td>
+   <td> 0.305875 </td>
+   <td> 10427 </td>
+   <td> 1808 </td>
+   <td> 0.1477728 </td>
+   <td> -0.7019164 </td>
+   <td> 0.1245703 </td>
+   <td> 0.2170226 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> amount_per_fico </td>
+   <td> [-Inf,14) </td>
+   <td> 3302 </td>
+   <td> 0.082550 </td>
+   <td> 1078 </td>
+   <td> 2224 </td>
+   <td> 0.6735312 </td>
+   <td> 1.7744608 </td>
+   <td> 0.3161175 </td>
+   <td> 0.9511498 </td>
+   <td> 14 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> amount_per_fico </td>
+   <td> [14,18) </td>
+   <td> 2818 </td>
+   <td> 0.070450 </td>
+   <td> 1289 </td>
+   <td> 1529 </td>
+   <td> 0.5425834 </td>
+   <td> 1.2210081 </td>
+   <td> 0.1269707 </td>
+   <td> 0.9511498 </td>
+   <td> 18 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> amount_per_fico </td>
+   <td> [18,28) </td>
+   <td> 10000 </td>
+   <td> 0.250000 </td>
+   <td> 6485 </td>
+   <td> 3515 </td>
+   <td> 0.3515000 </td>
+   <td> 0.4378086 </td>
+   <td> 0.0526302 </td>
+   <td> 0.9511498 </td>
+   <td> 28 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> amount_per_fico </td>
+   <td> [28,42) </td>
+   <td> 12812 </td>
+   <td> 0.320300 </td>
+   <td> 10541 </td>
+   <td> 2271 </td>
+   <td> 0.1772557 </td>
+   <td> -0.4847912 </td>
+   <td> 0.0662505 </td>
+   <td> 0.9511498 </td>
+   <td> 42 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> amount_per_fico </td>
+   <td> [42, Inf) </td>
+   <td> 11068 </td>
+   <td> 0.276700 </td>
+   <td> 10240 </td>
+   <td> 828 </td>
+   <td> 0.0748103 </td>
+   <td> -1.4647828 </td>
+   <td> 0.3891809 </td>
+   <td> 0.9511498 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> proposed_interest </td>
+   <td> [-Inf,4.6) </td>
+   <td> 7667 </td>
+   <td> 0.191675 </td>
+   <td> 5871 </td>
+   <td> 1796 </td>
+   <td> 0.2342507 </td>
+   <td> -0.1342021 </td>
+   <td> 0.0033392 </td>
+   <td> 0.2357337 </td>
+   <td> 4.6 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> proposed_interest </td>
+   <td> [4.6,6.2) </td>
+   <td> 11544 </td>
+   <td> 0.288600 </td>
+   <td> 6923 </td>
+   <td> 4621 </td>
+   <td> 0.4002945 </td>
+   <td> 0.6460229 </td>
+   <td> 0.1370322 </td>
+   <td> 0.2357337 </td>
+   <td> 6.2 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> proposed_interest </td>
+   <td> [6.2,7.8) </td>
+   <td> 9747 </td>
+   <td> 0.243675 </td>
+   <td> 7563 </td>
+   <td> 2184 </td>
+   <td> 0.2240689 </td>
+   <td> -0.1918490 </td>
+   <td> 0.0085476 </td>
+   <td> 0.2357337 </td>
+   <td> 7.8 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> proposed_interest </td>
+   <td> [7.8, Inf) </td>
+   <td> 11042 </td>
+   <td> 0.276050 </td>
+   <td> 9276 </td>
+   <td> 1766 </td>
+   <td> 0.1599348 </td>
+   <td> -0.6084524 </td>
+   <td> 0.0868147 </td>
+   <td> 0.2357337 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> refin_gap </td>
+   <td> missing </td>
+   <td> 28702 </td>
+   <td> 0.717550 </td>
+   <td> 22941 </td>
+   <td> 5761 </td>
+   <td> 0.2007177 </td>
+   <td> -0.3315537 </td>
+   <td> 0.0724329 </td>
+   <td> 0.3863480 </td>
+   <td> missing </td>
+   <td> TRUE </td>
+  </tr>
+  <tr>
+   <td> refin_gap </td>
+   <td> [-Inf,-2.5) </td>
+   <td> 3257 </td>
+   <td> 0.081425 </td>
+   <td> 1252 </td>
+   <td> 2005 </td>
+   <td> 0.6155972 </td>
+   <td> 1.5211627 </td>
+   <td> 0.2299267 </td>
+   <td> 0.3863480 </td>
+   <td> -2.5 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> refin_gap </td>
+   <td> [-2.5,-0.5) </td>
+   <td> 5530 </td>
+   <td> 0.138250 </td>
+   <td> 3328 </td>
+   <td> 2202 </td>
+   <td> 0.3981917 </td>
+   <td> 0.6372554 </td>
+   <td> 0.0637877 </td>
+   <td> 0.3863480 </td>
+   <td> -0.5 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> refin_gap </td>
+   <td> [-0.5, Inf) </td>
+   <td> 2511 </td>
+   <td> 0.062775 </td>
+   <td> 2112 </td>
+   <td> 399 </td>
+   <td> 0.1589008 </td>
+   <td> -0.6161683 </td>
+   <td> 0.0202007 </td>
+   <td> 0.3863480 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+</tbody>
+</table> <script type="text/x-mathjax-config">MathJax.Hub.Config({tex2jax: {inlineMath: [["$","$"]]}})</script><script async src="https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+body, p {
+  text-align: justify;
+}
+
+p, li {
+  line-height: 1.7;
+}
+
+li {
+  text-align: justify;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  text-align: left;
+  margin-top: 1.2em;
+  margin-bottom: 0.6em;
+}
+
+table {
+  width: 100%;
+}
+
+code, pre {
+  text-align: left;
+}
+
+pre {
+  white-space: pre-wrap;
+}
+
+blockquote {
+  text-align: justify;
+}

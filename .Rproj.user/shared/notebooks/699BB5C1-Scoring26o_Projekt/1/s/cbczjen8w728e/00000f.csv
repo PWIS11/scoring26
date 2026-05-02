@@ -1,0 +1,4 @@
+"0","train_raw <- read_csv("
+"0","  ""data/raw/Scoring2026_project_train.csv"","
+"0","  show_col_types = FALSE"
+"0",")"

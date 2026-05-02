@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<style>body{background-color:white;}</style>
+<script src="lib/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="lib/bootstrap-3.3.5/css/cosmo.min.css" rel="stylesheet" />
+<script src="lib/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="lib/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="lib/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="lib/kePrint-0.0.1/kePrint.js"></script>
+<link href="lib/lightable-0.0.1/lightable.css" rel="stylesheet" />
+
+</head>
+<body>
+<table class="table" style="margin-left: auto; margin-right: auto;">
+<caption>Wyniki automatycznego kubełkowania zmiennych</caption>
+ <thead>
+  <tr>
+   <th> variable </th>
+   <th> bin </th>
+   <th> count </th>
+   <th> count_distr </th>
+   <th> neg </th>
+   <th> pos </th>
+   <th> posprob </th>
+   <th> woe </th>
+   <th> bin_iv </th>
+   <th> total_iv </th>
+   <th> breaks </th>
+   <th> is_special_values </th>
+  </tr>
+ </thead>
+<tbody>
+  <tr>
+   <td> loan_amount </td>
+   <td> [-Inf,10000) </td>
+   <td> 3080 </td>
+   <td> 0.077000 </td>
+   <td> 1021 </td>
+   <td> 2059 </td>
+   <td> 0.6685065 </td>
+   <td> 1.7516988 </td>
+   <td> 0.2875521 </td>
+   <td> 0.9682463 </td>
+   <td> 10000 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> loan_amount </td>
+   <td> [10000,14000) </td>
+   <td> 4199 </td>
+   <td> 0.104975 </td>
+   <td> 1996 </td>
+   <td> 2203 </td>
+   <td> 0.5246487 </td>
+   <td> 1.1489358 </td>
+   <td> 0.1667610 </td>
+   <td> 0.9682463 </td>
+   <td> 14000 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> loan_amount </td>
+   <td> [14000,20000) </td>
+   <td> 8150 </td>
+   <td> 0.203750 </td>
+   <td> 5286 </td>
+   <td> 2864 </td>
+   <td> 0.3514110 </td>
+   <td> 0.4374184 </td>
+   <td> 0.0428141 </td>
+   <td> 0.9682463 </td>
+   <td> 20000 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> loan_amount </td>
+   <td> [20000,30000) </td>
+   <td> 12467 </td>
+   <td> 0.311675 </td>
+   <td> 10139 </td>
+   <td> 2328 </td>
+   <td> 0.1867330 </td>
+   <td> -0.4211189 </td>
+   <td> 0.0495209 </td>
+   <td> 0.9682463 </td>
+   <td> 30000 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> loan_amount </td>
+   <td> [30000, Inf) </td>
+   <td> 12104 </td>
+   <td> 0.302600 </td>
+   <td> 11191 </td>
+   <td> 913 </td>
+   <td> 0.0754296 </td>
+   <td> -1.4558684 </td>
+   <td> 0.4215982 </td>
+   <td> 0.9682463 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> monthly_amount </td>
+   <td> [-Inf,240) </td>
+   <td> 6101 </td>
+   <td> 0.152525 </td>
+   <td> 2569 </td>
+   <td> 3532 </td>
+   <td> 0.5789215 </td>
+   <td> 1.3686085 </td>
+   <td> 0.3476300 </td>
+   <td> 0.8623532 </td>
+   <td> 240 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> monthly_amount </td>
+   <td> [240,400) </td>
+   <td> 13228 </td>
+   <td> 0.330700 </td>
+   <td> 8721 </td>
+   <td> 4507 </td>
+   <td> 0.3407167 </td>
+   <td> 0.3901588 </td>
+   <td> 0.0547957 </td>
+   <td> 0.8623532 </td>
+   <td> 400 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> monthly_amount </td>
+   <td> [400,500) </td>
+   <td> 7950 </td>
+   <td> 0.198750 </td>
+   <td> 6668 </td>
+   <td> 1282 </td>
+   <td> 0.1612579 </td>
+   <td> -0.5986377 </td>
+   <td> 0.0606766 </td>
+   <td> 0.8623532 </td>
+   <td> 500 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> monthly_amount </td>
+   <td> [500, Inf) </td>
+   <td> 12721 </td>
+   <td> 0.318025 </td>
+   <td> 11675 </td>
+   <td> 1046 </td>
+   <td> 0.0822262 </td>
+   <td> -1.3622155 </td>
+   <td> 0.3992509 </td>
+   <td> 0.8623532 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> margin_rate </td>
+   <td> [-Inf,3.4) </td>
+   <td> 9582 </td>
+   <td> 0.239550 </td>
+   <td> 6982 </td>
+   <td> 2600 </td>
+   <td> 0.2713421 </td>
+   <td> 0.0624370 </td>
+   <td> 0.0009478 </td>
+   <td> 0.2252937 </td>
+   <td> 3.4 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> margin_rate </td>
+   <td> [3.4,4.4) </td>
+   <td> 7851 </td>
+   <td> 0.196275 </td>
+   <td> 4567 </td>
+   <td> 3284 </td>
+   <td> 0.4182907 </td>
+   <td> 0.7204666 </td>
+   <td> 0.1171880 </td>
+   <td> 0.2252937 </td>
+   <td> 4.4 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> margin_rate </td>
+   <td> [4.4,5.2) </td>
+   <td> 5475 </td>
+   <td> 0.136875 </td>
+   <td> 4158 </td>
+   <td> 1317 </td>
+   <td> 0.2405479 </td>
+   <td> -0.0994168 </td>
+   <td> 0.0013201 </td>
+   <td> 0.2252937 </td>
+   <td> 5.2 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> margin_rate </td>
+   <td> [5.2,5.8) </td>
+   <td> 2564 </td>
+   <td> 0.064100 </td>
+   <td> 1789 </td>
+   <td> 775 </td>
+   <td> 0.3022621 </td>
+   <td> 0.2137119 </td>
+   <td> 0.0030742 </td>
+   <td> 0.2252937 </td>
+   <td> 5.8 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> margin_rate </td>
+   <td> [5.8, Inf) </td>
+   <td> 14528 </td>
+   <td> 0.363200 </td>
+   <td> 12137 </td>
+   <td> 2391 </td>
+   <td> 0.1645787 </td>
+   <td> -0.5742860 </td>
+   <td> 0.1027636 </td>
+   <td> 0.2252937 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> rate_vs_competitor </td>
+   <td> [-Inf,1.6) </td>
+   <td> 22666 </td>
+   <td> 0.566650 </td>
+   <td> 15113 </td>
+   <td> 7553 </td>
+   <td> 0.3332304 </td>
+   <td> 0.3566505 </td>
+   <td> 0.0779481 </td>
+   <td> 0.2170226 </td>
+   <td> 1.6 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> rate_vs_competitor </td>
+   <td> [1.6,2.4) </td>
+   <td> 5099 </td>
+   <td> 0.127475 </td>
+   <td> 4093 </td>
+   <td> 1006 </td>
+   <td> 0.1972936 </td>
+   <td> -0.3530352 </td>
+   <td> 0.0145042 </td>
+   <td> 0.2170226 </td>
+   <td> 2.4 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> rate_vs_competitor </td>
+   <td> [2.4, Inf) </td>
+   <td> 12235 </td>
+   <td> 0.305875 </td>
+   <td> 10427 </td>
+   <td> 1808 </td>
+   <td> 0.1477728 </td>
+   <td> -0.7019164 </td>
+   <td> 0.1245703 </td>
+   <td> 0.2170226 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> amount_per_fico </td>
+   <td> [-Inf,14) </td>
+   <td> 3302 </td>
+   <td> 0.082550 </td>
+   <td> 1078 </td>
+   <td> 2224 </td>
+   <td> 0.6735312 </td>
+   <td> 1.7744608 </td>
+   <td> 0.3161175 </td>
+   <td> 0.9511498 </td>
+   <td> 14 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> amount_per_fico </td>
+   <td> [14,18) </td>
+   <td> 2818 </td>
+   <td> 0.070450 </td>
+   <td> 1289 </td>
+   <td> 1529 </td>
+   <td> 0.5425834 </td>
+   <td> 1.2210081 </td>
+   <td> 0.1269707 </td>
+   <td> 0.9511498 </td>
+   <td> 18 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> amount_per_fico </td>
+   <td> [18,28) </td>
+   <td> 10000 </td>
+   <td> 0.250000 </td>
+   <td> 6485 </td>
+   <td> 3515 </td>
+   <td> 0.3515000 </td>
+   <td> 0.4378086 </td>
+   <td> 0.0526302 </td>
+   <td> 0.9511498 </td>
+   <td> 28 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> amount_per_fico </td>
+   <td> [28,42) </td>
+   <td> 12812 </td>
+   <td> 0.320300 </td>
+   <td> 10541 </td>
+   <td> 2271 </td>
+   <td> 0.1772557 </td>
+   <td> -0.4847912 </td>
+   <td> 0.0662505 </td>
+   <td> 0.9511498 </td>
+   <td> 42 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> amount_per_fico </td>
+   <td> [42, Inf) </td>
+   <td> 11068 </td>
+   <td> 0.276700 </td>
+   <td> 10240 </td>
+   <td> 828 </td>
+   <td> 0.0748103 </td>
+   <td> -1.4647828 </td>
+   <td> 0.3891809 </td>
+   <td> 0.9511498 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> proposed_interest </td>
+   <td> [-Inf,4.6) </td>
+   <td> 7667 </td>
+   <td> 0.191675 </td>
+   <td> 5871 </td>
+   <td> 1796 </td>
+   <td> 0.2342507 </td>
+   <td> -0.1342021 </td>
+   <td> 0.0033392 </td>
+   <td> 0.2357337 </td>
+   <td> 4.6 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> proposed_interest </td>
+   <td> [4.6,6.2) </td>
+   <td> 11544 </td>
+   <td> 0.288600 </td>
+   <td> 6923 </td>
+   <td> 4621 </td>
+   <td> 0.4002945 </td>
+   <td> 0.6460229 </td>
+   <td> 0.1370322 </td>
+   <td> 0.2357337 </td>
+   <td> 6.2 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> proposed_interest </td>
+   <td> [6.2,7.8) </td>
+   <td> 9747 </td>
+   <td> 0.243675 </td>
+   <td> 7563 </td>
+   <td> 2184 </td>
+   <td> 0.2240689 </td>
+   <td> -0.1918490 </td>
+   <td> 0.0085476 </td>
+   <td> 0.2357337 </td>
+   <td> 7.8 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> proposed_interest </td>
+   <td> [7.8, Inf) </td>
+   <td> 11042 </td>
+   <td> 0.276050 </td>
+   <td> 9276 </td>
+   <td> 1766 </td>
+   <td> 0.1599348 </td>
+   <td> -0.6084524 </td>
+   <td> 0.0868147 </td>
+   <td> 0.2357337 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> refin_gap </td>
+   <td> missing </td>
+   <td> 28702 </td>
+   <td> 0.717550 </td>
+   <td> 22941 </td>
+   <td> 5761 </td>
+   <td> 0.2007177 </td>
+   <td> -0.3315537 </td>
+   <td> 0.0724329 </td>
+   <td> 0.3863480 </td>
+   <td> missing </td>
+   <td> TRUE </td>
+  </tr>
+  <tr>
+   <td> refin_gap </td>
+   <td> [-Inf,-2.5) </td>
+   <td> 3257 </td>
+   <td> 0.081425 </td>
+   <td> 1252 </td>
+   <td> 2005 </td>
+   <td> 0.6155972 </td>
+   <td> 1.5211627 </td>
+   <td> 0.2299267 </td>
+   <td> 0.3863480 </td>
+   <td> -2.5 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> refin_gap </td>
+   <td> [-2.5,-0.5) </td>
+   <td> 5530 </td>
+   <td> 0.138250 </td>
+   <td> 3328 </td>
+   <td> 2202 </td>
+   <td> 0.3981917 </td>
+   <td> 0.6372554 </td>
+   <td> 0.0637877 </td>
+   <td> 0.3863480 </td>
+   <td> -0.5 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> refin_gap </td>
+   <td> [-0.5, Inf) </td>
+   <td> 2511 </td>
+   <td> 0.062775 </td>
+   <td> 2112 </td>
+   <td> 399 </td>
+   <td> 0.1589008 </td>
+   <td> -0.6161683 </td>
+   <td> 0.0202007 </td>
+   <td> 0.3863480 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> loan_type </td>
+   <td> N </td>
+   <td> 14323 </td>
+   <td> 0.358075 </td>
+   <td> 12625 </td>
+   <td> 1698 </td>
+   <td> 0.1185506 </td>
+   <td> -0.9559670 </td>
+   <td> 0.2507084 </td>
+   <td> 0.4037341 </td>
+   <td> N </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> loan_type </td>
+   <td> U </td>
+   <td> 14379 </td>
+   <td> 0.359475 </td>
+   <td> 10316 </td>
+   <td> 4063 </td>
+   <td> 0.2825649 </td>
+   <td> 0.1184864 </td>
+   <td> 0.0051887 </td>
+   <td> 0.4037341 </td>
+   <td> U </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> loan_type </td>
+   <td> R </td>
+   <td> 11298 </td>
+   <td> 0.282450 </td>
+   <td> 6692 </td>
+   <td> 4606 </td>
+   <td> 0.4076828 </td>
+   <td> 0.6767079 </td>
+   <td> 0.1478371 </td>
+   <td> 0.4037341 </td>
+   <td> R </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> compet_interest </td>
+   <td> [-Inf,4.1) </td>
+   <td> 2130 </td>
+   <td> 0.053250 </td>
+   <td> 1563 </td>
+   <td> 567 </td>
+   <td> 0.2661972 </td>
+   <td> 0.0362579 </td>
+   <td> 0.0000706 </td>
+   <td> 0.2151851 </td>
+   <td> 4.1 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> compet_interest </td>
+   <td> [4.1,4.6) </td>
+   <td> 10901 </td>
+   <td> 0.272525 </td>
+   <td> 9479 </td>
+   <td> 1422 </td>
+   <td> 0.1304467 </td>
+   <td> -0.8467536 </td>
+   <td> 0.1547136 </td>
+   <td> 0.2151851 </td>
+   <td> 4.6 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> compet_interest </td>
+   <td> [4.6,5.8) </td>
+   <td> 24427 </td>
+   <td> 0.610675 </td>
+   <td> 17086 </td>
+   <td> 7341 </td>
+   <td> 0.3005281 </td>
+   <td> 0.2054766 </td>
+   <td> 0.0270254 </td>
+   <td> 0.2151851 </td>
+   <td> 5.8 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> compet_interest </td>
+   <td> [5.8, Inf) </td>
+   <td> 2542 </td>
+   <td> 0.063550 </td>
+   <td> 1505 </td>
+   <td> 1037 </td>
+   <td> 0.4079465 </td>
+   <td> 0.6778000 </td>
+   <td> 0.0333755 </td>
+   <td> 0.2151851 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> refin_interest </td>
+   <td> [-Inf,6.5) </td>
+   <td> 31871 </td>
+   <td> 0.796775 </td>
+   <td> 25297 </td>
+   <td> 6574 </td>
+   <td> 0.2062690 </td>
+   <td> -0.2973024 </td>
+   <td> 0.0652725 </td>
+   <td> 0.2837004 </td>
+   <td> 6.5 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> refin_interest </td>
+   <td> [6.5,10) </td>
+   <td> 5480 </td>
+   <td> 0.137000 </td>
+   <td> 3167 </td>
+   <td> 2313 </td>
+   <td> 0.4220803 </td>
+   <td> 0.7360215 </td>
+   <td> 0.0855535 </td>
+   <td> 0.2837004 </td>
+   <td> 10 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> refin_interest </td>
+   <td> [10, Inf) </td>
+   <td> 2649 </td>
+   <td> 0.066225 </td>
+   <td> 1169 </td>
+   <td> 1480 </td>
+   <td> 0.5587014 </td>
+   <td> 1.2861543 </td>
+   <td> 0.1328744 </td>
+   <td> 0.2837004 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> fico_x_term </td>
+   <td> [-Inf,26000) </td>
+   <td> 2528 </td>
+   <td> 0.063200 </td>
+   <td> 1855 </td>
+   <td> 673 </td>
+   <td> 0.2662184 </td>
+   <td> 0.0363663 </td>
+   <td> 0.0000843 </td>
+   <td> 0.1059674 </td>
+   <td> 26000 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> fico_x_term </td>
+   <td> [26000,38000) </td>
+   <td> 8735 </td>
+   <td> 0.218375 </td>
+   <td> 5622 </td>
+   <td> 3113 </td>
+   <td> 0.3563824 </td>
+   <td> 0.4591603 </td>
+   <td> 0.0507642 </td>
+   <td> 0.1059674 </td>
+   <td> 38000 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> fico_x_term </td>
+   <td> [38000,44000) </td>
+   <td> 12642 </td>
+   <td> 0.316050 </td>
+   <td> 10213 </td>
+   <td> 2429 </td>
+   <td> 0.1921373 </td>
+   <td> -0.3859208 </td>
+   <td> 0.0425857 </td>
+   <td> 0.1059674 </td>
+   <td> 44000 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> fico_x_term </td>
+   <td> [44000,53000) </td>
+   <td> 14067 </td>
+   <td> 0.351675 </td>
+   <td> 10626 </td>
+   <td> 3441 </td>
+   <td> 0.2446151 </td>
+   <td> -0.0772808 </td>
+   <td> 0.0020609 </td>
+   <td> 0.1059674 </td>
+   <td> 53000 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> fico_x_term </td>
+   <td> [53000, Inf) </td>
+   <td> 2028 </td>
+   <td> 0.050700 </td>
+   <td> 1317 </td>
+   <td> 711 </td>
+   <td> 0.3505917 </td>
+   <td> 0.4338216 </td>
+   <td> 0.0104722 </td>
+   <td> 0.1059674 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> partner_ID </td>
+   <td> 1 </td>
+   <td> 14810 </td>
+   <td> 0.370250 </td>
+   <td> 10040 </td>
+   <td> 4770 </td>
+   <td> 0.3220797 </td>
+   <td> 0.3060301 </td>
+   <td> 0.0371222 </td>
+   <td> 0.2204010 </td>
+   <td> 1 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> partner_ID </td>
+   <td> 2 </td>
+   <td> 6243 </td>
+   <td> 0.156075 </td>
+   <td> 5701 </td>
+   <td> 542 </td>
+   <td> 0.0868172 </td>
+   <td> -1.3028700 </td>
+   <td> 0.1825394 </td>
+   <td> 0.2204010 </td>
+   <td> 2 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> partner_ID </td>
+   <td> 3 </td>
+   <td> 18947 </td>
+   <td> 0.473675 </td>
+   <td> 13892 </td>
+   <td> 5055 </td>
+   <td> 0.2667969 </td>
+   <td> 0.0393256 </td>
+   <td> 0.0007394 </td>
+   <td> 0.2204010 </td>
+   <td> 3 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> risk_group </td>
+   <td> 1 </td>
+   <td> 17448 </td>
+   <td> 0.436200 </td>
+   <td> 11357 </td>
+   <td> 6091 </td>
+   <td> 0.3490945 </td>
+   <td> 0.4272389 </td>
+   <td> 0.0872773 </td>
+   <td> 0.1745792 </td>
+   <td> 1 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> risk_group </td>
+   <td> 2 </td>
+   <td> 8265 </td>
+   <td> 0.206625 </td>
+   <td> 6530 </td>
+   <td> 1735 </td>
+   <td> 0.2099214 </td>
+   <td> -0.2751386 </td>
+   <td> 0.0145836 </td>
+   <td> 0.1745792 </td>
+   <td> 2 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> risk_group </td>
+   <td> 3%,%4 </td>
+   <td> 14287 </td>
+   <td> 0.357175 </td>
+   <td> 11746 </td>
+   <td> 2541 </td>
+   <td> 0.1778540 </td>
+   <td> -0.4806941 </td>
+   <td> 0.0727183 </td>
+   <td> 0.1745792 </td>
+   <td> 3%,%4 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> FICO_score </td>
+   <td> [-Inf,700) </td>
+   <td> 14390 </td>
+   <td> 0.359750 </td>
+   <td> 11462 </td>
+   <td> 2928 </td>
+   <td> 0.2034746 </td>
+   <td> -0.3144567 </td>
+   <td> 0.0328179 </td>
+   <td> 0.0922810 </td>
+   <td> 700 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> FICO_score </td>
+   <td> [700,730) </td>
+   <td> 9282 </td>
+   <td> 0.232050 </td>
+   <td> 7150 </td>
+   <td> 2132 </td>
+   <td> 0.2296919 </td>
+   <td> -0.1597909 </td>
+   <td> 0.0056938 </td>
+   <td> 0.0922810 </td>
+   <td> 730 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> FICO_score </td>
+   <td> [730,770) </td>
+   <td> 9402 </td>
+   <td> 0.235050 </td>
+   <td> 6094 </td>
+   <td> 3308 </td>
+   <td> 0.3518400 </td>
+   <td> 0.4393000 </td>
+   <td> 0.0498343 </td>
+   <td> 0.0922810 </td>
+   <td> 770 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> FICO_score </td>
+   <td> [770, Inf) </td>
+   <td> 6926 </td>
+   <td> 0.173150 </td>
+   <td> 4927 </td>
+   <td> 1999 </td>
+   <td> 0.2886226 </td>
+   <td> 0.1481777 </td>
+   <td> 0.0039350 </td>
+   <td> 0.0922810 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> loan_term </td>
+   <td> [-Inf,48) </td>
+   <td> 6109 </td>
+   <td> 0.152725 </td>
+   <td> 3901 </td>
+   <td> 2208 </td>
+   <td> 0.3614339 </td>
+   <td> 0.4811151 </td>
+   <td> 0.0391338 </td>
+   <td> 0.0702208 </td>
+   <td> 48 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> loan_term </td>
+   <td> [48,60) </td>
+   <td> 5590 </td>
+   <td> 0.139750 </td>
+   <td> 3903 </td>
+   <td> 1687 </td>
+   <td> 0.3017889 </td>
+   <td> 0.2114672 </td>
+   <td> 0.0065590 </td>
+   <td> 0.0702208 </td>
+   <td> 60 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> loan_term </td>
+   <td> [60,72) </td>
+   <td> 20364 </td>
+   <td> 0.509100 </td>
+   <td> 15919 </td>
+   <td> 4445 </td>
+   <td> 0.2182774 </td>
+   <td> -0.2254726 </td>
+   <td> 0.0244504 </td>
+   <td> 0.0702208 </td>
+   <td> 72 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> loan_term </td>
+   <td> [72, Inf) </td>
+   <td> 7937 </td>
+   <td> 0.198425 </td>
+   <td> 5910 </td>
+   <td> 2027 </td>
+   <td> 0.2553862 </td>
+   <td> -0.0198280 </td>
+   <td> 0.0000776 </td>
+   <td> 0.0702208 </td>
+   <td> Inf </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> approved_month </td>
+   <td> 3%,%4 </td>
+   <td> 3738 </td>
+   <td> 0.093450 </td>
+   <td> 2678 </td>
+   <td> 1060 </td>
+   <td> 0.2835741 </td>
+   <td> 0.1234596 </td>
+   <td> 0.0014661 </td>
+   <td> 0.0092766 </td>
+   <td> 3%,%4 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> approved_month </td>
+   <td> 5 </td>
+   <td> 6518 </td>
+   <td> 0.162950 </td>
+   <td> 4806 </td>
+   <td> 1712 </td>
+   <td> 0.2626573 </td>
+   <td> 0.0180581 </td>
+   <td> 0.0000534 </td>
+   <td> 0.0092766 </td>
+   <td> 5 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> approved_month </td>
+   <td> 6 </td>
+   <td> 7356 </td>
+   <td> 0.183900 </td>
+   <td> 5642 </td>
+   <td> 1714 </td>
+   <td> 0.2330071 </td>
+   <td> -0.1411479 </td>
+   <td> 0.0035377 </td>
+   <td> 0.0092766 </td>
+   <td> 6 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> approved_month </td>
+   <td> 7 </td>
+   <td> 5808 </td>
+   <td> 0.145200 </td>
+   <td> 4329 </td>
+   <td> 1479 </td>
+   <td> 0.2546488 </td>
+   <td> -0.0237095 </td>
+   <td> 0.0000812 </td>
+   <td> 0.0092766 </td>
+   <td> 7 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> approved_month </td>
+   <td> 8 </td>
+   <td> 8449 </td>
+   <td> 0.211225 </td>
+   <td> 6054 </td>
+   <td> 2395 </td>
+   <td> 0.2834655 </td>
+   <td> 0.1229249 </td>
+   <td> 0.0032848 </td>
+   <td> 0.0092766 </td>
+   <td> 8 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> approved_month </td>
+   <td> 9%,%10%,%11 </td>
+   <td> 8131 </td>
+   <td> 0.203275 </td>
+   <td> 6124 </td>
+   <td> 2007 </td>
+   <td> 0.2468331 </td>
+   <td> -0.0653135 </td>
+   <td> 0.0008534 </td>
+   <td> 0.0092766 </td>
+   <td> 9%,%10%,%11 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> approved_quarter </td>
+   <td> 1%,%2 </td>
+   <td> 17612 </td>
+   <td> 0.440300 </td>
+   <td> 13126 </td>
+   <td> 4486 </td>
+   <td> 0.2547127 </td>
+   <td> -0.0233726 </td>
+   <td> 0.0002392 </td>
+   <td> 0.0004254 </td>
+   <td> 1%,%2 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> approved_quarter </td>
+   <td> 3%,%4 </td>
+   <td> 22388 </td>
+   <td> 0.559700 </td>
+   <td> 16507 </td>
+   <td> 5881 </td>
+   <td> 0.2626854 </td>
+   <td> 0.0182032 </td>
+   <td> 0.0001863 </td>
+   <td> 0.0004254 </td>
+   <td> 3%,%4 </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> approved_wday </td>
+   <td> pon\. </td>
+   <td> 3763 </td>
+   <td> 0.094075 </td>
+   <td> 2902 </td>
+   <td> 861 </td>
+   <td> 0.2288068 </td>
+   <td> -0.1648000 </td>
+   <td> 0.0024521 </td>
+   <td> 0.0046148 </td>
+   <td> pon\. </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> approved_wday </td>
+   <td> wt\.%,%śr\. </td>
+   <td> 14733 </td>
+   <td> 0.368325 </td>
+   <td> 10748 </td>
+   <td> 3985 </td>
+   <td> 0.2704812 </td>
+   <td> 0.0580785 </td>
+   <td> 0.0012597 </td>
+   <td> 0.0046148 </td>
+   <td> wt\.%,%śr\. </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> approved_wday </td>
+   <td> czw\.%,%pt\. </td>
+   <td> 12515 </td>
+   <td> 0.312875 </td>
+   <td> 9223 </td>
+   <td> 3292 </td>
+   <td> 0.2630443 </td>
+   <td> 0.0200558 </td>
+   <td> 0.0001265 </td>
+   <td> 0.0046148 </td>
+   <td> czw\.%,%pt\. </td>
+   <td> FALSE </td>
+  </tr>
+  <tr>
+   <td> approved_wday </td>
+   <td> sob\.%,%niedz\. </td>
+   <td> 8989 </td>
+   <td> 0.224725 </td>
+   <td> 6760 </td>
+   <td> 2229 </td>
+   <td> 0.2479697 </td>
+   <td> -0.0592089 </td>
+   <td> 0.0007765 </td>
+   <td> 0.0046148 </td>
+   <td> sob\.%,%niedz\. </td>
+   <td> FALSE </td>
+  </tr>
+</tbody>
+</table> <script type="text/x-mathjax-config">MathJax.Hub.Config({tex2jax: {inlineMath: [["$","$"]]}})</script><script async src="https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+</body>
+</html>

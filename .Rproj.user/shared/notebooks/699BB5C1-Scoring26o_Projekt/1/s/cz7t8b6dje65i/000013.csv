@@ -1,0 +1,34 @@
+"0","train <- train_raw |>"
+"0","  mutate("
+"0","    approved = dmy(approved),"
+"0","    risk_group = factor(risk_group, levels = c(1, 2, 3, 4), ordered = TRUE),"
+"0","    partner_ID = factor(partner_ID),"
+"0","    loan_type = factor(loan_type, levels = c(""N"", ""U"", ""R"")),"
+"0","    customer_accept = as.integer(customer_accept)"
+"0","  )"
+"0",""
+"0","skimr::skim_without_charts(train)"
+"1","── Data Summary ────────────────────────
+"
+"1","                           Values
+"
+"1","Name                       train 
+"
+"1","Number of rows             40000 
+"
+"1","Number of columns          13    
+"
+"1","_______________________          
+"
+"1","Column type frequency:           
+"
+"1","  Date                     1     
+"
+"1","  factor                   3     
+"
+"1","  numeric                  9     
+"
+"1","________________________         
+"
+"1","Group variables            None  
+"

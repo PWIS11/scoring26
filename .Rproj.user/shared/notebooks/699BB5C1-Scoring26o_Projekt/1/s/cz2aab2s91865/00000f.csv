@@ -1,0 +1,6 @@
+"0","iv_tbl <- scorecard::iv("
+"0","  dt = train_sel,"
+"0","  y = ""customer_accept"""
+"0",") |>"
+"0","  as_tibble() |>"
+"0","  arrange(desc(info_value))"

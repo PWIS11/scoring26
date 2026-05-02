@@ -1,0 +1,7 @@
+"0","dec_rate_vs_comp <- make_decile_table(train_fe, ""rate_vs_competitor"")"
+"0",""
+"0","nice_kable("
+"0","  dec_rate_vs_comp,"
+"0","  full_width = TRUE,"
+"0","  caption = ""Akceptacja oferty w decylach dla rate_vs_competitor"""
+"0",")"

@@ -1,0 +1,849 @@
+---
+title: "Scoring26o_Projekt"
+author:
+  - "Piotr Wiśniewski"
+  - "Małgorzata Budzisz"
+  - "Piotr Falgowski"
+date: "2026-05-01"
+lang: pl
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    code_folding: hide
+    theme:
+      bootswatch: flatly
+    css: styles.css
+    df_print: paged
+  pdf_document:
+    toc: true
+    number_sections: true
+header-includes:
+  - \usepackage[document]{ragged2e}
+  - \justifying
+---
+
+```{r setup_global, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.align = "center",
+  fig.width = 8,
+  fig.height = 5,
+  out.width = "90%"
+)
+
+options(
+  scipen = 999,
+  dplyr.summarise.inform = FALSE
+)
+```
+
+```{r install_packages, eval=FALSE, message=FALSE, warning=FALSE}
+install.packages(c(
+  "tidyverse",
+  "data.table",
+  "lubridate",
+  "skimr",
+  "janitor",
+  "naniar",
+  "scorecard",
+  "pROC",
+  "Information",
+  "knitr",
+  "kableExtra",
+  "googledrive",
+  "tibble"
+))
+```
+
+```{r libraries, message=FALSE, warning=FALSE}
+library(tidyverse)
+library(data.table)
+library(lubridate)
+library(skimr)
+library(janitor)
+library(naniar)
+library(scorecard)
+library(pROC)
+library(knitr)
+library(kableExtra)
+library(googledrive)
+library(tibble)
+```
+
+```{r helpers_tables, include=FALSE}
+nice_kable <- function(x, align = NULL, full_width = FALSE, ...) {
+  if (knitr::is_latex_output()) {
+    knitr::kable(x, format = "latex", booktabs = TRUE, longtable = FALSE,
+                 align = align, ...) |>
+      kableExtra::kable_styling(latex_options = c("hold_position"))
+  } else {
+    knitr::kable(x, format = "html", align = align, ...) |>
+      kableExtra::kable_styling(full_width = full_width)
+  }
+}
+```
+
+```{r helpers_theme, include=FALSE}
+theme_set(
+  theme_minimal(base_size = 13) +
+    theme(
+      plot.title = element_text(face = "bold", size = 14),
+      plot.subtitle = element_text(size = 11),
+      axis.title = element_text(face = "bold"),
+      panel.grid.minor = element_blank(),
+      legend.position = "bottom"
+    )
+)
+```
+
+
+# Cel projektu
+
+Projekt dotyczy budowy modelu scoringowego przewidującego akceptację oferty kredytu samochodowego przez klienta na podstawie danych historycznych banku działającego w USA. 
+
+**Analiza obejmuje:**
+
+- wstępne poznanie danych, 
+- inżynierię cech, kubełkowanie zmiennych,
+- założenia dotyczące skalowania,
+- budowę modelu logistycznego, 
+- przygotowanie karty scoringowej
+- ocenę jakości modelu z wykorzystaniem ROC, AUC i Gini. 
+
+Ostatecznym efektem projektu ma być raport, kod analityczny oraz funkcja umożliwiająca przygotowanie nowych danych i wyznaczenie scoringu dla zbioru testowego.
+
+# Dane i definicja zmiennych
+
+Zbiór danych treningowych zawiera informacje o ofertach kredytów samochodowych udzielanych przez bank działający w USA. Każdy wiersz odpowiada jednej ofercie kredytowej skierowanej do klienta, a zmienną objaśnianą w projekcie jest akceptacja oferty przez klienta (`customer_accept`).
+
+W analizie wykorzystano następujące zmienne:
+
+```{r tabela_zmienne, results='asis'}
+
+slownik_zmiennych <- tibble(
+  Zmienna = c(
+    "ID", "approved", "risk_group", "partner_ID", "loan_type",
+    "FICO_score", "loan_term", "loan_amount", "refin_interest",
+    "compet_interest", "cost_of_funds", "proposed_interest", "customer_accept"
+  ),
+  Opis = c(
+    "Numer wiersza, czyli identyfikator pojedynczej obserwacji w zbiorze danych.",
+    "Data zatwierdzenia oferty kredytu przez bank.",
+    "Grupa ryzyka według klasyfikacji stosowanej przez bank, gdzie 1 oznacza najniższe ryzyko, a 4 najwyższe ryzyko kredytowe.",
+    "ID partnera, czyli identyfikator partnerskiej sieci dealerów samochodowych.",
+    "Typ kredytu: N – kredyt na nowy samochód, U – kredyt na samochód używany, R – refinansowanie (klient ubiega się o lub bank chce zaoferować nowy kredyt na spłatę istniejącego kredytu w innym banku).",
+    "Generyczny scoring kredytowy przyznawany przez FICO, będący odpowiednikiem polskiego BIK-u.",
+    "Okres kredytowania wyrażony w miesiącach, np. 36, 48, 60 lub 72.",
+    "Kwota oferowanego kredytu, wyrażona w USD.",
+    "Jeśli `loan_type = R`, zmienna oznacza oprocentowanie starego kredytu, który wnioskodawca chce refinansować, czyli spłacić nowym kredytem.",
+    "Oprocentowanie oferowane przez konkurencję; zgodnie z opisem zadania jest to najlepsze oprocentowanie konkurencji, prawdopodobnie pochodzące od partnerów mających oferty kilku banków.",
+    "Koszt pozyskania środków przez bank; w uproszczeniu jest to koszt, jaki bank ponosi za finansowanie akcji kredytowej, np. koszt depozytów.",
+    "Stopa procentowa oferowanego kredytu przez analizowany bank.",
+    "Zmienna celu informująca, czy klient zaakceptował ostateczną ofertę; wartość 1 oznacza zaakceptowanie oferty, a 0 jej brak."
+  )
+)
+
+slownik_zmiennych %>%
+  kable(
+    format = "html",
+    escape = FALSE,
+    col.names = c("Zmienna", "Opis"),
+    align = c("l", "l")
+  ) %>%
+  kable_styling(full_width = TRUE) %>%
+  column_spec(1, width = "22%") %>%
+  column_spec(2, width = "78%")
+```
+
+Na podstawie dostępnych informacji można stwierdzić, że zbiór łączy cechy klienta, parametry produktu kredytowego oraz warunki cenowe rynku. Oznacza to, że model scoringowy będzie uwzględniał zarówno profil ryzyka klienta, jak i atrakcyjność oferty na tle konkurencji.
+
+# Pobranie danych
+
+Dane projektu zostały udostępnione w folderze Google Drive. Do pobrania pliku `Scoring2026_project_train.csv` wykorzystano pakiet `googledrive`.
+
+```{r download_data, eval=FALSE}
+drive_deauth()
+
+if (!dir.exists("data")) dir.create("data")
+if (!dir.exists("data/raw")) dir.create("data/raw", recursive = TRUE)
+
+folder_url <- "https://drive.google.com/drive/folders/1VM9Dt_lUqDcU9ard2HsXYKNb9c-zSbSN?usp=drive_link"
+
+folder <- drive_get(as_id(folder_url))
+
+plik_csv <- drive_ls(folder) |>
+  dplyr::filter(name == "Scoring2026_project_train.csv")
+
+drive_download(
+  file = plik_csv,
+  path = "data/raw/Scoring2026_project_train.csv",
+  overwrite = TRUE
+)
+```
+
+# Wczytanie danych
+
+```{r load_data}
+train_raw <- read_csv(
+  "data/raw/Scoring2026_project_train.csv",
+  show_col_types = FALSE
+)
+```
+
+Po pobraniu pliku do katalogu projektu dane zostały wczytane do środowiska R w ich pierwotnej postaci, bez wykonywania dodatkowych przekształceń. Takie podejście umożliwia wcześniejsze rozpoznanie struktury zbioru i ocenę poprawności automatycznie przypisanych typów zmiennych.
+
+# Rozpoznanie struktury danych
+
+Po wczytaniu danych dokonano wstępnego rozpoznania struktury zbioru. Zbiór treningowy zawiera 40 000 obserwacji oraz 13 zmiennych, co oznacza, że liczba rekordów jest wystarczająca do przeprowadzenia analizy eksploracyjnej oraz budowy modelu scoringowego.
+
+Wyniki automatycznego rozpoznania typów wskazują, że większość zmiennych została wczytana jako numeryczne, natomiast zmienne `approved` i `loan_type` zostały zapisane jako tekstowe. Jest to zgodne z ich pierwotną postacią w pliku CSV, ponieważ `approved` występuje w formacie daty dziennej zapisanej jako tekst, a `loan_type` przyjmuje symbole literowe opisujące typ kredytu.
+
+```{r inspect_data}
+skim_without_charts(train_raw)
+```
+Wstępna charakterystyka zbioru pokazuje, że zmienna `customer_accept` ma charakter binarny i przyjmuje wartości 0 oraz 1, przy czym średnia na poziomie około 0,259 sugeruje, że udział zaakceptowanych ofert wynosi około 25,9%. Ponadto zmienna `approved` zawiera 168 unikalnych dat, `loan_type` przyjmuje 3 kategorie, a `risk_group` oraz `partner_ID` mają ograniczoną liczbę poziomów, co wskazuje, że część zmiennych może wymagać dalszego potraktowania jako jakościowe lub porządkowe.
+
+# Wstępne przygotowanie danych
+
+Po wstępnym rozpoznaniu struktury zbioru przeprowadzono podstawowe przekształcenia typów zmiennych, tak aby ich zapis odpowiadał znaczeniu merytorycznemu oraz planowanemu wykorzystaniu w dalszych etapach analizy. Zmienna `approved`, zapisana w pliku źródłowym jako tekst, została przekształcona do formatu daty. Zmienną `risk_group` zapisano jako uporządkowaną zmienną jakościową, ponieważ kolejne poziomy od 1 do 4 odpowiadają rosnącemu poziomowi ryzyka kredytowego. Z kolei `partner_ID` oraz `loan_type` potraktowano jako nominalne zmienne jakościowe, gdyż identyfikują odpowiednio partnera sprzedażowego i typ produktu kredytowego, bez ciągłej interpretacji liczbowej.
+
+```{r prepare_data}
+train <- train_raw |>
+  mutate(
+    approved = dmy(approved),
+    risk_group = factor(risk_group, levels = c(1, 2, 3, 4), ordered = TRUE),
+    partner_ID = factor(partner_ID),
+    loan_type = factor(loan_type, levels = c("N", "U", "R")),
+    customer_accept = as.integer(customer_accept)
+  )
+
+skimr::skim_without_charts(train)
+
+```
+
+W wyniku przeprowadzonych zmian uzyskano zbiór danych lepiej dostosowany do dalszej analizy eksploracyjnej i modelowania scoringowego. Szczególnie istotne było poprawne rozpoznanie zmiennej datowej oraz nadanie właściwej reprezentacji zmiennym jakościowym, które w surowym pliku były częściowo zapisane jako tekstowe lub liczbowe. Pozostałe zmienne finansowe, takie jak kwota kredytu, okres kredytowania, wynik FICO czy poziomy oprocentowania, zachowano jako zmienne ilościowe, ponieważ opisują mierzalne cechy oferty kredytowej i klienta.
+
+# Wstępna analiza danych
+
+## Struktura zbioru
+
+Na etapie wstępnej analizy dokonano syntetycznego opisu struktury zbioru po wykonaniu podstawowych transformacji typów zmiennych. Celem tego kroku było sprawdzenie liczby obserwacji, liczby zmiennych, typów danych oraz liczby braków i unikalnych wartości dla każdej cechy.
+
+```{r structure_table}
+structure_tbl <- tibble(
+  Zmienna = names(train),
+  Typ = sapply(train, function(x) class(x)[1]),
+  `Liczba braków` = sapply(train, function(x) sum(is.na(x))),
+  `% braków` = round(sapply(train, function(x) mean(is.na(x)) * 100), 2),
+  `Liczba unikalnych wartości` = sapply(train, dplyr::n_distinct)
+)
+
+nice_kable(
+  structure_tbl,
+  align = c("l", "l", "r", "r", "r"),
+  full_width = TRUE,
+  caption = "Podstawowa charakterystyka struktury zbioru danych"
+)
+```
+
+
+## Braki danych
+
+Przedstawione zestawienie potwierdza, że zbiór danych jest kompletny i uporządkowany pod względem technicznym. Dla żadnej ze zmiennych nie stwierdzono brakujących wartości, co oznacza, że na obecnym etapie nie ma konieczności stosowania imputacji ani dodatkowego kodowania braków.
+
+Widoczna jest również istotna różnica w liczbie unikalnych wartości pomiędzy poszczególnymi zmiennymi. Część z nich przyjmuje niewielką liczbę poziomów, natomiast inne charakteryzują się dużą szczegółowością i wysoką zmiennością wartości. Wskazuje to, że w kolejnych etapach analizy część cech może wymagać dodatkowego grupowania lub kubełkowania.
+
+## Rozkłady zmiennych
+
+Kolejnym etapem analizy była ocena rozkładów poszczególnych zmiennych. Pozwala ona rozpoznać zakres zmienności cech, ewentualną asymetrię rozkładów, obecność wartości skrajnych oraz dominujące poziomy w przypadku zmiennych jakościowych. Tego typu analiza jest szczególnie istotna przed budową modelu scoringowego, ponieważ ułatwia identyfikację zmiennych wymagających dalszych przekształceń, w tym kubełkowania.
+
+### Zmienne ilościowe
+
+W pierwszej kolejności przeanalizowano rozkłady wybranych zmiennych ilościowych, obejmujących zarówno cechy klienta, jak i parametry oferty kredytowej.
+
+```{r numeric_distributions, fig.height=9}
+numeric_vars <- train |>
+  select(FICO_score, loan_term, loan_amount, refin_interest,
+         compet_interest, cost_of_funds, proposed_interest) |>
+  pivot_longer(cols = everything(), names_to = "Zmienna", values_to = "Wartosc")
+
+ggplot(numeric_vars, aes(x = Wartosc)) +
+  geom_histogram(bins = 30, fill = "#2C7FB8", color = "white") +
+  facet_wrap(~ Zmienna, scales = "free", ncol = 2) +
+  labs(
+    title = "Rozkłady wybranych zmiennych ilościowych",
+    x = NULL,
+    y = "Liczebność"
+  )
+
+```
+
+Na wykresach przedstawiono rozkłady wybranych zmiennych ilościowych wykorzystywanych w dalszej analizie modelu scoringowego. Widać, że zmienne te różnią się kształtem rozkładu, poziomem koncentracji obserwacji oraz obecnością wartości skrajnych, co wskazuje na potrzebę indywidualnego podejścia do ich przekształcania i kubełkowania.
+
+Zmienna FICO_score ma rozkład stosunkowo regularny i skupiony głównie w środkowym zakresie wartości, natomiast loan_amount charakteryzuje się prawostronną skośnością, co oznacza przewagę niższych i średnich kwot kredytu przy jednoczesnym występowaniu mniej licznych wysokich wartości.
+
+Zmienna loan_term przyjmuje kilka dominujących wartości, co jest zgodne z produktowym charakterem kredytów samochodowych oferowanych na standardowe okresy finansowania.
+
+Rozkłady compet_interest, cost_of_funds oraz proposed_interest sugerują występowanie koncentracji wokół kilku poziomów cenowych, co może wynikać z taryfowego lub segmentowego charakteru oferty kredytowej.
+
+Szczególną uwagę zwraca refin_interest, dla której większość obserwacji skupia się przy zerze, co jest spójne z faktem, że zmienna ta ma znaczenie przede wszystkim dla ofert refinansowych.
+
+Wyniki te wskazują, że na dalszych etapach analizy należy rozważyć odpowiednie traktowanie wartości zerowych, ewentualnych obserwacji odstających oraz nieliniowości zależności, zwłaszcza przed budową zmiennych WOE i tabeli scoringowej.
+
+### Zmienne jakościowe
+
+Po analizie rozkładów zmiennych ilościowych kolejnym krokiem jest ocena zmiennych jakościowych, które opisują strukturę portfela kredytowego z punktu widzenia typu produktu, poziomu ryzyka oraz kanału sprzedaży. W odróżnieniu od zmiennych liczbowych, dla których analizowano kształt rozkładu, skośność i wartości skrajne, w przypadku zmiennych kategorycznych kluczowe znaczenie ma liczebność poszczególnych klas oraz stopień koncentracji obserwacji w wybranych poziomach.
+
+Taka analiza pozwala ocenić, czy badane kategorie są odpowiednio reprezentowane w zbiorze oraz czy mogą stanowić użyteczne predyktory w modelu scoringowym.
+
+```{r categorical_variables}
+cat_vars <- c("loan_type", "risk_group", "partner_ID")
+
+train_cat <- train %>%
+  mutate(
+    loan_type = as.factor(loan_type),
+    risk_group = factor(risk_group, levels = c(1, 2, 3, 4), ordered = TRUE),
+    partner_ID = as.factor(partner_ID)
+  )
+
+train_cat_long <- train_cat %>%
+  select(all_of(cat_vars)) %>%
+  mutate(across(everything(), as.character)) %>%
+  pivot_longer(cols = everything(), names_to = "variable", values_to = "value")
+
+ggplot(train_cat_long, aes(x = value)) +
+  geom_bar(fill = "#2C7FB8", color = "white") +
+  facet_wrap(~ variable, scales = "free_x") +
+  labs(
+    title = "Rozkłady wybranych zmiennych jakościowych",
+    x = NULL,
+    y = "Liczebność"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold"),
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
+
+
+
+```
+Analiza zmiennych jakościowych pokazuje, że struktura badanego zbioru nie jest całkowicie jednorodna. Zmienna loan_type cechuje się względnie wyrównanym udziałem kategorii, podczas gdy partner_ID oraz risk_group wykazują większą koncentrację obserwacji w wybranych poziomach.
+
+Największy udział w zbiorze mają oferty przypisane do partnera 3 oraz klienci z grupy ryzyka 1, co może mieć znaczenie zarówno interpretacyjne, jak i modelowe. Otrzymane wyniki wskazują, że zmienne kategoryczne mogą stanowić użyteczne predyktory w modelu scoringowym, jednak wymagają dalszej oceny pod kątem siły informacyjnej i stabilności.
+
+## Analiza zmiennej celu
+
+Zmienna celu `customer_accept` ma charakter binarny i informuje, czy klient zaakceptował ostatecznie przedstawioną ofertę kredytową. Wartość `1` oznacza akceptację oferty, natomiast wartość `0` wskazuje na brak akceptacji.
+
+```{r target_plot, fig.cap="Rozkład zmiennej celu customer_accept"}
+train %>%
+  mutate(customer_accept = factor(
+    customer_accept,
+    levels = c(0, 1),
+    labels = c("Brak akceptacji", "Akceptacja")
+  )) %>%
+  ggplot(aes(x = customer_accept, fill = customer_accept)) +
+  geom_bar(width = 0.6, show.legend = FALSE) +
+  geom_text(
+    stat = "count",
+    aes(label = ..count..),
+    vjust = -0.3,
+    size = 4
+  ) +
+  labs(
+    x = "Klasa",
+    y = "Liczba obserwacji"
+  ) +
+  theme_minimal()
+```
+W zbiorze treningowym znajduje się 40 000 obserwacji. Spośród nich 10 367 przypadków odpowiada akceptacji oferty, co stanowi 25,92% całej próby, natomiast 29 633 obserwacje, czyli 74,08%, oznaczają brak akceptacji. Otrzymany rozkład wskazuje, że klasy nie są idealnie zrównoważone, jednak udział klasy pozytywnej jest na tyle duży, że umożliwia poprawne estymowanie modelu klasyfikacyjnego bez konieczności natychmiastowego stosowania agresywnych metod równoważenia danych.
+
+Z punktu widzenia biznesowego oznacza to, że zdecydowana większość klientów nie przyjmuje przedstawionej oferty kredytowej. Tym samym model scoringowy powinien koncentrować się na identyfikacji tych obserwacji, dla których prawdopodobieństwo akceptacji jest relatywnie wysokie. Nierównowaga klas powinna być jednak uwzględniona podczas oceny jakości modelu, dlatego poza samą trafnością klasyfikacji należy wykorzystać miary bardziej adekwatne dla problemów binarnych, takie jak krzywa ROC, AUC oraz współczynnik Giniego.
+
+# Inżynieria cech i pre-screening
+
+Na etapie inżynierii cech oraz pre-screeningu przeprowadzono przekształcenia danych mające na celu przygotowanie zbioru do budowy klasycznej karty scoringowej. Zgodnie z podejściem stosowanym w modelach scoringowych, proces ten obejmuje utworzenie zmiennych pochodnych, odrzucenie zmiennych nieprzydatnych z punktu widzenia modelu oraz transformację predyktorów do postaci kubełków i wartości WOE.
+
+## Założenia biznesowe
+
+Budowany model ma przewidywać prawdopodobieństwo zaakceptowania oferty kredytu samochodowego przez klienta. Oznacza to, że z perspektywy biznesowej istotne są nie tylko cechy ryzyka kredytowego klienta, lecz również atrakcyjność samej oferty, jej relacja do rynku oraz dopasowanie parametrów produktu do sytuacji klienta. Już na etapie definicji zmiennych można zauważyć, że zbiór łączy informacje o jakości klienta, konstrukcji oferty kredytowej oraz otoczeniu cenowym, co uzasadnia budowę zarówno cech surowych, jak i relacyjnych.
+
+W ramach dalszej analizy przyjęto, że szczególne znaczenie mogą mieć trzy grupy predyktorów. Pierwszą grupę stanowią zmienne związane z profilem klienta i ryzykiem kredytowym, takie jak `FICO_score` oraz `risk_group`. Drugą grupę tworzą cechy opisujące konstrukcję produktu, między innymi `loan_type`, `loan_term` i `loan_amount`. Trzecia grupa obejmuje zmienne cenowe, czyli `proposed_interest`, `compet_interest`, `cost_of_funds` oraz `refin_interest`, które opisują atrakcyjność oferty z punktu widzenia klienta i rentowności z punktu widzenia banku.
+
+Z punktu widzenia interpretacji biznesowej nie każda zmienna powinna zostać użyta w modelu w swojej surowej postaci. Identyfikator obserwacji `ID` ma charakter wyłącznie techniczny i nie niesie treści predykcyjnej. Zmienna `approved` ma sens biznesowy głównie po przekształceniu do cech kalendarzowych, takich jak miesiąc, dzień tygodnia lub numer kwartału, ponieważ sama data nie jest zmienną ciągłą w sensie ekonomicznym, natomiast może odzwierciedlać sezonowość popytu na kredyt.
+
+W projekcie przyjęto następujące założenia biznesowe przy budowie cech pochodnych:
+
+- wyższy `FICO_score` powinien sprzyjać akceptacji oferty;
+- wyższa grupa `risk_group` może oznaczać gorszą jakość klienta i niższą skłonność do przyjęcia określonych warunków;
+- relacja `proposed_interest` do `compet_interest` powinna odzwierciedlać atrakcyjność cenową oferty względem rynku;
+- relacja `proposed_interest` do `cost_of_funds` może odzwierciedlać marżę banku;
+- relacja `loan_amount` do `loan_term` może przybliżać miesięczne obciążenie klienta;
+- dla refinansowania istotna może być różnica między nową a starą stopą procentową, czyli porównanie `proposed_interest` i `refin_interest`.
+
+Na podstawie przyjętych założeń biznesowych utworzono zestaw zmiennych pochodnych opisujących sezonowość, relacje cenowe oraz uproszczone miary obciążenia klienta i atrakcyjności oferty. Zmiennych tych nie traktuje się automatycznie jako elementów modelu końcowego, lecz jako kandydatów do dalszego pre-screeningu, kubełkowania oraz oceny siły informacyjnej w kolejnych etapach budowy scorecardu.
+
+```{r slownik nowych zmiennych}
+engineered_dict <- tibble(
+  Zmienna = c(
+    "approved_month", "approved_quarter", "approved_wday",
+    "margin_rate", "rate_vs_competitor", "monthly_amount",
+    "refin_gap", "fico_x_term", "amount_per_fico"
+  ),
+  Opis = c(
+    "Miesiąc zatwierdzenia oferty.",
+    "Kwartał zatwierdzenia oferty.",
+    "Dzień tygodnia zatwierdzenia oferty.",
+    "Marża oprocentowania względem kosztu finansowania banku.",
+    "Różnica między oprocentowaniem oferty banku a ofertą konkurencji.",
+    "Uproszczona miara miesięcznego obciążenia klienta, obliczona jako loan_amount / loan_term.",
+    "Różnica między nowym oprocentowaniem a oprocentowaniem starego kredytu dla refinansowania.",
+    "Interakcja jakości klienta i długości okresu kredytowania, obliczona jako FICO_score * loan_term.",
+    "Relacja kwoty kredytu do oceny FICO, obliczona jako loan_amount / FICO_score."
+  )
+)
+
+nice_kable(
+  engineered_dict,
+  full_width = TRUE,
+  caption = "Opis nowych zmiennych utworzonych w procesie inżynierii cech"
+)
+```
+
+```{r feature_engineering}
+train_fe <- train |>
+  mutate(
+    approved_month = factor(lubridate::month(approved)),
+    approved_quarter = factor(lubridate::quarter(approved)),
+    approved_wday = lubridate::wday(approved, label = TRUE, week_start = 1),
+
+    margin_rate = proposed_interest - cost_of_funds,
+    rate_vs_competitor = proposed_interest - compet_interest,
+    monthly_amount = loan_amount / loan_term,
+
+    refin_gap = if_else(
+      loan_type == "R",
+      proposed_interest - refin_interest,
+      NA_real_
+    ),
+
+    fico_x_term = FICO_score * loan_term,
+    amount_per_fico = loan_amount / FICO_score
+  )
+```
+
+```{r engineered_vars}
+engineered_vars <- c(
+  "approved_month",
+  "approved_quarter",
+  "approved_wday",
+  "margin_rate",
+  "rate_vs_competitor",
+  "monthly_amount",
+  "refin_gap",
+  "fico_x_term",
+  "amount_per_fico"
+)
+
+target_var <- "customer_accept"
+```
+
+### Podstawowa tabela diagnostyczna
+
+```{r engineered_summary}
+engineered_summary <- purrr::map_dfr(engineered_vars, function(v) {
+  x <- train_fe[[v]]
+
+  tibble(
+    variable = v,
+    class = class(x)[1],
+    n_missing = sum(is.na(x)),
+    pct_missing = round(mean(is.na(x)) * 100, 3),
+    n_unique = dplyr::n_distinct(x, na.rm = TRUE),
+    mean = if (is.numeric(x)) mean(x, na.rm = TRUE) else NA_real_,
+    median = if (is.numeric(x)) median(x, na.rm = TRUE) else NA_real_,
+    sd = if (is.numeric(x)) sd(x, na.rm = TRUE) else NA_real_,
+    min = if (is.numeric(x)) min(x, na.rm = TRUE) else NA_real_,
+    max = if (is.numeric(x)) max(x, na.rm = TRUE) else NA_real_
+  )
+})
+
+nice_kable(
+  engineered_summary,
+  full_width = TRUE,
+  caption = "Podstawowa charakterystyka nowych zmiennych"
+)
+```
+
+Wstępna analiza nowych cech wskazuje, że proces inżynierii zmiennych został przeprowadzony poprawnie, ponieważ większość utworzonych zmiennych jest kompletna i charakteryzuje się sensowną zmiennością. Szczególnie istotne są zmienne liczbowe opisujące relację między kwotą kredytu, parametrami oferty oraz profilem klienta, gdyż ich zakres wartości sugeruje potencjał do separacji klientów akceptujących i nieakceptujących ofertę. Wyjątek stanowi `refin_gap`, jednak w jej przypadku wysoki udział braków wynika z konstrukcji danych, a nie z problemu jakościowego.
+
+### Zmienne kalendarzowe
+
+Na podstawie zmiennej `approved` utworzono trzy cechy kalendarzowe: `approved_month`, `approved_quarter` oraz `approved_wday`. Celem ich budowy było sprawdzenie, czy prawdopodobieństwo akceptacji oferty może zależeć od sezonowości sprzedaży lub rytmu tygodnia.
+
+```{r engineered_calendar_tables}
+calendar_vars <- c("approved_month", "approved_quarter", "approved_wday")
+
+calendar_results <- purrr::map(calendar_vars, function(v) {
+  train_fe |>
+    group_by(.data[[v]]) |>
+    summarise(
+      count = n(),
+      accept_rate = mean(customer_accept),
+      .groups = "drop"
+    ) |>
+    arrange(.data[[v]])
+})
+
+names(calendar_results) <- calendar_vars
+
+calendar_results$approved_month
+calendar_results$approved_quarter
+calendar_results$approved_wday
+```
+Wyniki pokazały, że największe różnice występują dla dni tygodnia, natomiast zmienne miesięczne i kwartalne należy interpretować ostrożnie. Wynika to z faktu, że skrajne poziomy `approved_month` i `approved_quarter` są reprezentowane przez bardzo małą liczbę obserwacji, co może osłabiać stabilność ich wpływu.
+
+W praktyce oznacza to, że zmienne kalendarzowe mogą zostać zachowane jako kandydaci do dalszej analizy, jednak ich potencjał predykcyjny należy uznać za umiarkowany i wtórny względem zmiennych finansowych.
+
+```{r numeric_engineered_vars}
+numeric_engineered <- c(
+  "margin_rate",
+  "rate_vs_competitor",
+  "monthly_amount",
+  "refin_gap",
+  "fico_x_term",
+  "amount_per_fico"
+)
+```
+
+```{r decile_function}
+make_decile_table <- function(data, var, target = "customer_accept") {
+  data |>
+    select(all_of(var), all_of(target)) |>
+    filter(!is.na(.data[[var]])) |>
+    mutate(decile = ntile(.data[[var]], 10)) |>
+    group_by(decile) |>
+    summarise(
+      min_value = min(.data[[var]], na.rm = TRUE),
+      max_value = max(.data[[var]], na.rm = TRUE),
+      count = n(),
+      accept_rate = mean(.data[[target]], na.rm = TRUE),
+      .groups = "drop"
+    ) |>
+    mutate(variable = var) |>
+    select(variable, everything())
+}
+```
+
+
+### Zmienne cenowe
+
+W celu lepszego uchwycenia atrakcyjności oferty utworzono zmienne `margin_rate` oraz `rate_vs_competitor`. Pierwsza z nich opisuje relację oprocentowania proponowanego klientowi do kosztu finansowania banku, natomiast druga pokazuje, jak oferta banku wypada względem konkurencji.
+
+#### Margin_rate
+
+```{r deciles_margin_rate}
+dec_margin_rate <- make_decile_table(train_fe, "margin_rate")
+
+nice_kable(
+  dec_margin_rate,
+  full_width = TRUE,
+  caption = "Akceptacja oferty w decylach dla margin_rate"
+)
+```
+
+Zmienna `margin_rate` opisuje relację pomiędzy oprocentowaniem oferowanym klientowi a kosztem finansowania banku. Analiza decylowa wskazuje, że wraz ze wzrostem marży akceptacja oferty ogólnie maleje, co sugeruje umiarkowany potencjał predykcyjny tej cechy. Z biznesowego punktu widzenia oznacza to, że wyższa rentowność oferty dla banku może jednocześnie obniżać jej atrakcyjność dla klienta.
+rate_vs_competitor
+
+#### Rate_vs_competitor
+
+```{r deciles_rate_vs_competitor}
+dec_rate_vs_comp <- make_decile_table(train_fe, "rate_vs_competitor")
+
+nice_kable(
+  dec_rate_vs_comp,
+  full_width = TRUE,
+  caption = "Akceptacja oferty w decylach dla rate_vs_competitor"
+)
+```
+
+Zmienna `rate_vs_competitor` mierzy różnicę pomiędzy oprocentowaniem oferowanym przez bank a ofertą konkurencji. Wyniki pokazują wyraźną zależność malejącą, co oznacza, że im mniej konkurencyjna oferta banku, tym mniejsze prawdopodobieństwo jej akceptacji. Jest to jedna z najbardziej intuicyjnych i perspektywicznych zmiennych w całym zestawie.
+
+### Zmienne obciążenia klienta
+
+#### Monthly amount
+
+```{r deciles_monthly_amount}
+dec_monthly_amount <- make_decile_table(train_fe, "monthly_amount")
+
+nice_kable(
+  dec_monthly_amount,
+  full_width = TRUE,
+  caption = "Akceptacja oferty w decylach dla monthly_amount"
+)
+```
+
+Zmienna `monthly_amount` przybliża miesięczne obciążenie klienta wynikające z kredytu. Analiza decylowa pokazuje wyraźny spadek akceptacji wraz ze wzrostem tej wartości, co wskazuje na silny potencjał predykcyjny. Cecha ta dobrze oddaje ekonomiczny ciężar oferty z perspektywy klienta.
+
+#### amount_per_fico
+
+```{r deciles_amount_per_fico}
+dec_amount_per_fico <- make_decile_table(train_fe, "amount_per_fico")
+
+nice_kable(
+  dec_amount_per_fico,
+  full_width = TRUE,
+  caption = "Akceptacja oferty w decylach dla amount_per_fico"
+)
+```
+
+Zmienna `amount_per_fico` przedstawia relację pomiędzy kwotą kredytu a oceną kredytową klienta. Wyniki wskazują na bardzo silne różnicowanie poziomu akceptacji pomiędzy kolejnymi decylami, co czyni tę cechę jednym z najsilniejszych kandydatów do modelu końcowego. Oznacza to, że relacja skali finansowania do jakości klienta lepiej oddaje zachowanie klienta niż każda z tych informacji osobno.
+
+### Zmienna refinansowa
+
+#### refin_gap
+
+```{r deciles_refin_gap}
+dec_refin_gap <- make_decile_table(train_fe, "refin_gap")
+
+nice_kable(
+  dec_refin_gap,
+  full_width = TRUE,
+  caption = "Akceptacja oferty w decylach dla refin_gap"
+)
+```
+
+Zmienna `refin_gap` została utworzona wyłącznie dla obserwacji związanych z refinansowaniem, dlatego zawiera dużą liczbę braków o charakterze strukturalnym. Wśród dostępnych obserwacji wykazuje jednak wyraźny potencjał predykcyjny, ponieważ poprawa warunków względem starego kredytu sprzyja akceptacji oferty. Zmienna ta powinna zostać zachowana do dalszej analizy z odpowiednim potraktowaniem wartości brakujących.
+
+### Zmienna eksperymentalna
+
+#### fico_x_term
+
+```{r deciles_fico_x_term}
+dec_fico_x_term <- make_decile_table(train_fe, "fico_x_term")
+
+nice_kable(
+  dec_fico_x_term,
+  full_width = TRUE,
+  caption = "Akceptacja oferty w decylach dla fico_x_term"
+)
+```
+
+Zmienna `fico_x_term` stanowi próbę uchwycenia wspólnego wpływu jakości kredytowej klienta i długości okresu finansowania. W odróżnieniu od pozostałych nowych cech nie pokazuje jednak wyraźnej monotonicznej zależności względem zmiennej celu. Wskazuje to na niski potencjał predykcyjny i sugeruje, że zmienna prawdopodobnie nie będzie użyteczna w modelu końcowym.
+
+### Tabela zbiorcza
+
+```{r engineered_potential_table}
+engineered_potential <- purrr::map_dfr(numeric_engineered, function(v) {
+  tmp <- make_decile_table(train_fe, v)
+
+  tibble(
+    variable = v,
+    accept_rate_lowest_decile = tmp$accept_rate[1],
+    accept_rate_highest_decile = tmp$accept_rate[nrow(tmp)],
+    abs_gap = abs(tmp$accept_rate[1] - tmp$accept_rate[nrow(tmp)]),
+    trend_direction = if_else(
+      tmp$accept_rate[nrow(tmp)] < tmp$accept_rate[1],
+      "malejący",
+      "rosnący"
+    )
+  )
+}) |>
+  arrange(desc(abs_gap))
+
+nice_kable(
+  engineered_potential,
+  full_width = TRUE,
+  caption = "Podsumowanie potencjału nowych zmiennych liczbowych"
+)
+```
+
+Zbiorcza analiza potencjału nowych zmiennych liczbowych wskazuje, że najwyższą zdolność różnicowania obserwacji mają `refin_gap`, `amount_per_fico` oraz `monthly_amount`. Wszystkie trzy cechy wykazują silny, malejący trend akceptacji pomiędzy skrajnymi decylami, co przemawia za ich dalszym wykorzystaniem w modelu scoringowym.
+
+Umiarkowany potencjał zachowuje również `rate_vs_competitor`, natomiast `margin_rate` wnosi już wyraźnie słabszą informację. Najsłabszą zmienną okazała się `fico_x_term`, która praktycznie nie rozróżnia klientów akceptujących i odrzucających ofertę.
+
+Na podstawie uzyskanych wyników nowe zmienne można podzielić na trzy grupy:
+- wysoki potencjał: `refin_gap`, `amount_per_fico`, `monthly_amount`,
+- umiarkowany potencjał: `rate_vs_competitor`,
+- niski potencjał: `margin_rate`, `fico_x_term`.
+
+Na podstawie analizy decylowej i różnic pomiędzy skrajnymi grupami obserwacji można stwierdzić, że nie wszystkie nowo utworzone zmienne powinny zostać włączone do modelu końcowego. W kolejnym etapie przeprowadzono więc formalny dobór zmiennych z wykorzystaniem miar stosowanych w budowie kart scoringowych, w szczególności Information Value oraz dalszej analizy binningu i WOE.
+
+## Dobór zmiennych
+
+Po zakończeniu analizy eksploracyjnej oraz ocenie potencjału nowo utworzonych cech przeprowadzono formalny dobór zmiennych do modelu scoringowego. Celem tego etapu było wyłonienie predyktorów, które w największym stopniu różnicują obserwacje z punktu widzenia zmiennej celu, a jednocześnie nadają się do dalszego kubełkowania i transformacji WOE.
+
+W klasycznych modelach scorecardowych jednym z podstawowych kryteriów oceny przydatności zmiennych jest Information Value (IV). Miara ta pozwala ocenić siłę informacyjną predyktora względem zmiennej celu i jest powszechnie stosowana jako narzędzie preselekcji kandydatów do modelu.
+
+```{r selection_data_prep}
+train_sel <- train_fe |>
+  select(-ID, -approved)
+
+str(train_sel)
+```
+Na potrzeby doboru zmiennych przygotowano zbiór `train_sel`, z którego usunięto techniczny identyfikator obserwacji (`ID`) oraz surową zmienną datową `approved`. Zmienna `approved` została wcześniej zastąpiona przez cechy kalendarzowe, które w większym stopniu odpowiadają potencjalnym efektom sezonowości i rytmu sprzedaży.
+
+```{r iv_table}
+iv_tbl <- scorecard::iv(
+  dt = train_sel,
+  y = "customer_accept"
+) |>
+  as_tibble() |>
+  arrange(desc(info_value))
+```
+
+W interpretacji Information Value przyjmuje się zwykle, że bardzo niskie wartości wskazują na słabą przydatność zmiennej, wartości pośrednie oznaczają umiarkowaną siłę predykcyjną, a wysokie wartości sugerują silny potencjał informacyjny predyktora. Miara IV nie powinna być jednak traktowana jako jedyne kryterium selekcji — poza jej poziomem należy uwzględnić także sens biznesowy zmiennej, monotoniczność zależności oraz stabilność późniejszego kubełkowania.
+
+```{r iv_interpretation}
+iv_tbl <- iv_tbl |>
+  mutate(
+    iv_strength = case_when(
+      info_value < 0.02 ~ "bardzo słaba",
+      info_value < 0.1  ~ "słaba",
+      info_value < 0.3  ~ "średnia",
+      info_value < 0.5  ~ "silna",
+      TRUE ~ "bardzo silna"
+    )
+  )
+
+nice_kable(
+  iv_tbl,
+  full_width = TRUE,
+  caption = "Ranking zmiennych według IV wraz z interpretacją siły predykcyjnej"
+)
+```
+
+Ranking zmiennych według Information Value wskazuje, że najwyższą siłę informacyjną mają zmienne opisujące parametry cenowe oferty oraz poziom obciążenia klienta. Szczególnie wysokie wartości IV uzyskały `loan_amount`, `monthly_amount`, `margin_rate`, `rate_vs_competitor`, `amount_per_fico` oraz `proposed_interest`, co potwierdza, że decyzja klienta o akceptacji oferty jest silnie związana z konstrukcją finansową proponowanego kredytu.
+
+Jednocześnie należy zauważyć, że część uzyskanych wartości IV przekracza poziom 0,5, co w praktyce budowy kart scoringowych bywa interpretowane jako sygnał wymagający ostrożności. Tak wysokie wyniki mogą oznaczać bardzo silną wartość predykcyjną, ale mogą również wskazywać na redundancję informacji pomiędzy zmiennymi lub zbyt bliski związek części cech z mechanizmem powstawania zmiennej celu.
+
+Do grupy silnych i dobrze uzasadnionych biznesowo predyktorów można zaliczyć również `refin_gap`, `loan_type`, `compet_interest` oraz `refin_interest`. Z kolei `fico_x_term`, `partner_ID`, `risk_group` oraz `FICO_score` wykazują umiarkowaną siłę informacyjną, natomiast `loan_term` i zwłaszcza `cost_of_funds` mają ograniczoną przydatność predykcyjną w dalszym modelowaniu.
+
+Na podstawie wyników pre-screeningu odrzucono zmienne o bardzo niskiej sile predykcyjnej, natomiast pozostałe predyktory zakwalifikowano do dalszej analizy. W kolejnym kroku przeprowadzono kubełkowanie zmiennych oraz ocenę przebiegu wartości WOE, tak aby sprawdzić, które cechy zachowują monotoniczność, stabilność i interpretowalność wymaganą w klasycznej karcie scoringowej.
+
+
+## Kubełkowanie
+
+Po etapie pre-screeningu przeprowadzono automatyczne kubełkowanie zmiennych zakwalifikowanych do dalszej analizy. Celem tego kroku było przekształcenie predyktorów do postaci przedziałów lub grup kategorii, które w sposób możliwie uporządkowany różnicują prawdopodobieństwo akceptacji oferty.
+
+Kubełkowanie jest jednym z kluczowych elementów budowy klasycznej karty scoringowej, ponieważ poprawia interpretowalność zmiennych, ogranicza wpływ wartości skrajnych oraz przygotowuje dane do późniejszej transformacji WOE. Na tym etapie szczególne znaczenie ma nie tylko sama liczba kubełków, ale również ich sens biznesowy, odpowiednia liczebność oraz możliwie monotoniczny przebieg prawdopodobieństwa zdarzenia.
+
+```{r binning_candidates}
+binning_vars <- c(
+  "loan_amount",
+  "monthly_amount",
+  "margin_rate",
+  "rate_vs_competitor",
+  "amount_per_fico",
+  "proposed_interest",
+  "refin_gap",
+  "loan_type",
+  "compet_interest",
+  "refin_interest",
+  "fico_x_term",
+  "partner_ID",
+  "risk_group",
+  "FICO_score",
+  "loan_term",
+  "approved_month",
+  "approved_quarter",
+  "approved_wday"
+)
+
+train_bin <- train_sel |>
+  select(customer_accept, all_of(binning_vars))
+```
+
+Do etapu kubełkowania zakwalifikowano zmienne o co najmniej umiarkowanym potencjale predykcyjnym oraz te predyktory, które mimo słabszego wyniku IV mogą mieć znaczenie interpretacyjne lub modelowe. Z dalszej analizy wyłączono zmienną `cost_of_funds`, która wykazała bardzo niską siłę informacyjną.
+
+```{r woebin_auto}
+bins_auto <- woebin(
+  dt = train_bin,
+  y = "customer_accept",
+  method = "tree",
+  positive = "1",
+  bin_num_limit = 6,
+  count_distr_limit = 0.05,
+  stop_limit = 0.1,
+  missing_join = NULL
+)
+```
+Automatyczne kubełkowanie przeprowadzono metodą drzewiastą (`tree`), ograniczając maksymalną liczbę kubełków do sześciu. Takie ustawienie pozwala zachować równowagę pomiędzy siłą różnicowania obserwacji a przejrzystością i interpretowalnością modelu końcowego.
+
+Wartości brakujące pozostawiono jako osobne kubełki, ponieważ w niektórych przypadkach — zwłaszcza dla `refin_gap` — brak danych nie ma charakteru losowego, lecz wynika bezpośrednio z konstrukcji produktu kredytowego.
+
+```{r bins_table}
+bins_df <- data.table::rbindlist(bins_auto) |>
+  as_tibble()
+
+nice_kable(
+  bins_df,
+  full_width = TRUE,
+  caption = "Wyniki automatycznego kubełkowania zmiennych"
+)
+```
+
+```{r selected_bins}
+vars_to_show <- c(
+  "loan_amount",
+  "monthly_amount",
+  "rate_vs_competitor",
+  "amount_per_fico",
+  "refin_gap",
+  "proposed_interest"
+)
+
+selected_bins <- bins_df |>
+  filter(variable %in% vars_to_show)
+
+nice_kable(
+  selected_bins,
+  full_width = TRUE,
+  caption = "Kubełki dla wybranych zmiennych o najwyższym potencjale predykcyjnym"
+)
+```
+
+```{r binning_plots, fig.height=5, fig.width=8}
+plot_list <- woebin_plot(
+  bins_auto,
+  x = c("monthly_amount", "rate_vs_competitor", "amount_per_fico", "refin_gap"),
+  line_value = "woe"
+)
+
+plot_list$monthly_amount
+plot_list$rate_vs_competitor
+plot_list$amount_per_fico
+plot_list$refin_gap
+```
+
+
+## WOE i IV
+
+# Budowa modelu scoringowego
+
+## Podział analityczny
+## Model logistyczny
+## Interpretacja parametrów
+
+# Skala punktowa
+
+## Założenia: points0, odds0, pdo
+## Tabela scoringowa
+## Punkty dla kubełków
+
+# Ocena jakości modelu
+
+## ROC
+## AUC
+## Gini
+## Dodatkowe komentarze diagnostyczne
+
+# Funkcja scoringowa dla nowych danych
+
+# Wnioski
+

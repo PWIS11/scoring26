@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<style>body{background-color:white;}</style>
+<script src="lib/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="lib/bootstrap-3.3.5/css/cosmo.min.css" rel="stylesheet" />
+<script src="lib/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="lib/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="lib/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="lib/kePrint-0.0.1/kePrint.js"></script>
+<link href="lib/lightable-0.0.1/lightable.css" rel="stylesheet" />
+
+</head>
+<body>
+<table class="table" style="margin-left: auto; margin-right: auto;">
+ <thead>
+  <tr>
+   <th style="text-align:left;"> Zmienna </th>
+   <th style="text-align:left;"> Opis </th>
+  </tr>
+ </thead>
+<tbody>
+  <tr>
+   <td style="text-align:left;width: 22%; "> ID </td>
+   <td style="text-align:left;width: 78%; "> Numer wiersza, czyli identyfikator pojedynczej obserwacji w zbiorze danych. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;width: 22%; "> approved </td>
+   <td style="text-align:left;width: 78%; "> Data zatwierdzenia oferty kredytu przez bank. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;width: 22%; "> risk_group </td>
+   <td style="text-align:left;width: 78%; "> Grupa ryzyka według klasyfikacji stosowanej przez bank, gdzie 1 oznacza najniższe ryzyko, a 4 najwyższe ryzyko kredytowe. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;width: 22%; "> partner_ID </td>
+   <td style="text-align:left;width: 78%; "> ID partnera, czyli identyfikator partnerskiej sieci dealerów samochodowych. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;width: 22%; "> loan_type </td>
+   <td style="text-align:left;width: 78%; "> Typ kredytu: N – kredyt na nowy samochód, U – kredyt na samochód używany, R – refinansowanie (klient ubiega się o lub bank chce zaoferować nowy kredyt na spłatę istniejącego kredytu w innym banku). </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;width: 22%; "> FICO_score </td>
+   <td style="text-align:left;width: 78%; "> Generyczny scoring kredytowy przyznawany przez FICO, będący odpowiednikiem polskiego BIK-u. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;width: 22%; "> loan_term </td>
+   <td style="text-align:left;width: 78%; "> Okres kredytowania wyrażony w miesiącach, np. 36, 48, 60 lub 72. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;width: 22%; "> loan_amount </td>
+   <td style="text-align:left;width: 78%; "> Kwota oferowanego kredytu, wyrażona w USD. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;width: 22%; "> refin_interest </td>
+   <td style="text-align:left;width: 78%; "> Jeśli `loan_type = R`, zmienna oznacza oprocentowanie starego kredytu, który wnioskodawca chce refinansować, czyli spłacić nowym kredytem. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;width: 22%; "> compet_interest </td>
+   <td style="text-align:left;width: 78%; "> Oprocentowanie oferowane przez konkurencję; zgodnie z opisem zadania jest to najlepsze oprocentowanie konkurencji, prawdopodobnie pochodzące od partnerów mających oferty kilku banków. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;width: 22%; "> cost_of_funds </td>
+   <td style="text-align:left;width: 78%; "> Koszt pozyskania środków przez bank; w uproszczeniu jest to koszt, jaki bank ponosi za finansowanie akcji kredytowej, np. koszt depozytów. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;width: 22%; "> proposed_interest </td>
+   <td style="text-align:left;width: 78%; "> Stopa procentowa oferowanego kredytu przez analizowany bank. </td>
+  </tr>
+  <tr>
+   <td style="text-align:left;width: 22%; "> customer_accept </td>
+   <td style="text-align:left;width: 78%; "> Zmienna celu informująca, czy klient zaakceptował ostateczną ofertę; wartość 1 oznacza zaakceptowanie oferty, a 0 jej brak. </td>
+  </tr>
+</tbody>
+</table> <script type="text/x-mathjax-config">MathJax.Hub.Config({tex2jax: {inlineMath: [["$","$"]]}})</script><script async src="https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+</body>
+</html>

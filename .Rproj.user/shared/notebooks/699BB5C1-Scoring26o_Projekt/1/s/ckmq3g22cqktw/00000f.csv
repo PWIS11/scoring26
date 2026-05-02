@@ -1,0 +1,7 @@
+"0","dec_margin_rate <- make_decile_table(train_fe, ""margin_rate"")"
+"0",""
+"0","nice_kable("
+"0","  dec_margin_rate,"
+"0","  full_width = TRUE,"
+"0","  caption = ""Akceptacja oferty w decylach dla margin_rate"""
+"0",")"
