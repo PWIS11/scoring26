@@ -824,26 +824,397 @@ plot_list$refin_gap
 
 ## WOE i IV
 
+```{r iv_bins}
+iv_bins <- bins_df |>
+  group_by(variable) |>
+  summarise(
+    total_iv = unique(total_iv),
+    n_bins = n(),
+    .groups = "drop"
+  ) |>
+  arrange(desc(total_iv))
+
+nice_kable(
+  iv_bins,
+  full_width = TRUE,
+  caption = "Information Value po kubełkowaniu zmiennych"
+)
+```
+
+Po wykonaniu kubełkowania obliczono wartość Information Value dla każdej zmiennej. Najwyższe wartości IV uzyskały zmienne `loan_amount`, `amount_per_fico` oraz `monthly_amount`, co wskazuje na ich bardzo dużą siłę predykcyjną.
+
+Zmienne kalendarzowe miały bardzo niskie wartości IV, dlatego nie zostały uwzględnione w finalnym modelu.
+
+```{r woe_transform}
+train_woe <- woebin_ply(train_bin, bins_auto)
+
+str(train_woe)
+```
+
+Transformacja WOE pozwoliła zastąpić pierwotne wartości zmiennych wartościami opisującymi relację poszczególnych kubełków do zmiennej celu. Dzięki temu model logistyczny jest bardziej interpretowalny i zgodny z podejściem scoringowym.
+
 # Budowa modelu scoringowego
 
 ## Podział analityczny
+
+```{r train_validation_split}
+set.seed(123)
+
+train_idx <- sample(
+  seq_len(nrow(train_woe)),
+  size = 0.7 * nrow(train_woe)
+)
+
+train_dev <- train_woe[train_idx, ]
+train_val <- train_woe[-train_idx, ]
+
+dim(train_dev)
+dim(train_val)
+
+mean(train_dev$customer_accept)
+mean(train_val$customer_accept)
+```
+
+Zbiór danych został podzielony na próbę uczącą oraz walidacyjną w proporcji 70/30. Udział zaakceptowanych ofert w obu próbach jest bardzo podobny, co oznacza, że podział danych został wykonany poprawnie.
+
 ## Model logistyczny
+
+```{r logit_model}
+selected_vars <- c(
+  "loan_amount_woe",
+  "monthly_amount_woe",
+  "amount_per_fico_woe",
+  "loan_type_woe",
+  "refin_gap_woe",
+  "refin_interest_woe",
+  "proposed_interest_woe",
+  "rate_vs_competitor_woe",
+  "compet_interest_woe",
+  "risk_group_woe",
+  "FICO_score_woe",
+  "loan_term_woe"
+)
+
+model_formula <- as.formula(
+  paste("customer_accept ~", paste(selected_vars, collapse = " + "))
+)
+
+logit_model <- glm(
+  model_formula,
+  data = train_dev,
+  family = binomial()
+)
+
+summary(logit_model)
+```
+
+Model logistyczny został oszacowany na zmiennych przekształconych do WOE. Widzimy, że część zmiennych nie jest istotna statystycznie, dlatego konieczna jest ich selekcja.
+
+```{r stepwise_selection}
+logit_model_step <- step(
+  logit_model,
+  direction = "both",
+  trace = FALSE
+)
+
+summary(logit_model_step)
+```
+
+Zastosowano selekcję zmiennych metodą stepwise. Usunięto zmienne o niskiej istotności statystycznej, co pozwoliło uprościć model.
+
+```{r final_model}
+final_vars <- c(
+  "loan_amount_woe",
+  "monthly_amount_woe",
+  "refin_gap_woe",
+  "proposed_interest_woe",
+  "rate_vs_competitor_woe",
+  "compet_interest_woe",
+  "risk_group_woe",
+  "FICO_score_woe"
+)
+
+final_formula <- as.formula(
+  paste("customer_accept ~", paste(final_vars, collapse = " + "))
+)
+
+final_model <- glm(
+  final_formula,
+  data = train_dev,
+  family = binomial()
+)
+
+summary(final_model)
+```
+
+Ostateczny model zawiera tylko zmienne istotne statystycznie i o wysokiej sile predykcyjnej.
+
 ## Interpretacja parametrów
+
+W modelu logistycznym współczynniki przy zmiennych WOE są interpretowalne:
+
+- dodatni współczynnik → zwiększa prawdopodobieństwo akceptacji
+- ujemny współczynnik → zmniejsza prawdopodobieństwo akceptacji
+
+Najważniejsze wnioski:
+
+- `risk_group` – najsilniejszy wpływ na decyzję klienta  
+- `rate_vs_competitor` – kluczowa zmienna biznesowa (konkurencyjność oferty)  
+- `compet_interest` – im wyższe oprocentowanie konkurencji, tym większa szansa akceptacji  
+- `proposed_interest` – wyższe oprocentowanie obniża akceptację  
+- `FICO_score` – lepszy klient (wyższy scoring) częściej akceptuje ofertę  
 
 # Skala punktowa
 
 ## Założenia: points0, odds0, pdo
+
+```{r scorecard_setup}
+points0 <- 600
+odds0 <- 50
+pdo <- 20
+
+card <- scorecard(
+  bins = bins_auto,
+  model = final_model,
+  points0 = points0,
+  odds0 = odds0,
+  pdo = pdo
+)
+```
+
+Zdefiniowano parametry skali punktowej:
+
+- `points0 = 600` – liczba punktów odpowiadająca bazowym odds  
+- `odds0 = 50` – stosunek odds (good/bad) dla punktu bazowego  
+- `pdo = 20` – liczba punktów odpowiadająca podwojeniu odds  
+
+Na tej podstawie utworzono kartę scoringową.
+
+---
+
 ## Tabela scoringowa
+
+```{r scorecard_table}
+card_df <- data.table::rbindlist(card, fill = TRUE) |>
+  as_tibble()
+
+nice_kable(
+  card_df,
+  full_width = TRUE,
+  caption = "Tabela scoringowa z kubełkami i punktami"
+)
+```
+
+Tabela scoringowa przedstawia przypisane punkty dla poszczególnych kubełków zmiennych. Każda obserwacja otrzymuje punkty cząstkowe, które sumują się do końcowego score.
+
+---
+
 ## Punkty dla kubełków
+
+```{r selected_scorecard}
+selected_card <- card_df |>
+  filter(variable %in% c(
+    "monthly_amount",
+    "rate_vs_competitor",
+    "amount_per_fico",
+    "loan_amount",
+    "proposed_interest",
+    "refin_gap"
+  ))
+
+nice_kable(
+  selected_card,
+  full_width = TRUE,
+  caption = "Fragment tabeli scoringowej dla najważniejszych zmiennych"
+)
+```
+
+Największy wpływ na końcowy wynik punktowy mają zmienne o najwyższym IV, takie jak `loan_amount`, `monthly_amount` oraz `rate_vs_competitor`. Punkty są przypisywane w sposób monotoniczny względem ryzyka.
+
+---
 
 # Ocena jakości modelu
 
 ## ROC
+
+```{r roc_curve}
+train_dev_pred <- predict(
+  final_model,
+  newdata = train_dev,
+  type = "response"
+)
+
+train_val_pred <- predict(
+  final_model,
+  newdata = train_val,
+  type = "response"
+)
+
+roc_dev <- pROC::roc(train_dev$customer_accept, train_dev_pred)
+roc_val <- pROC::roc(train_val$customer_accept, train_val_pred)
+
+plot(
+  roc_val,
+  main = "Krzywa ROC – próba walidacyjna",
+  col = "blue"
+)
+```
+
+Krzywa ROC pokazuje zdolność modelu do rozróżniania klientów akceptujących i nieakceptujących ofertę.
+
+---
+
 ## AUC
+
+```{r auc_calc}
+auc_dev <- pROC::auc(roc_dev)
+auc_val <- pROC::auc(roc_val)
+
+auc_table <- tibble(
+  Proba = c("Ucząca", "Walidacyjna"),
+  AUC = c(as.numeric(auc_dev), as.numeric(auc_val))
+)
+
+nice_kable(
+  auc_table,
+  full_width = FALSE,
+  caption = "AUC dla modelu"
+)
+```
+
+Wartość AUC na poziomie ~0.8–0.9 oznacza bardzo dobrą zdolność klasyfikacyjną modelu.
+
+---
+
 ## Gini
+
+```{r gini_calc}
+gini_dev <- 2 * as.numeric(auc_dev) - 1
+gini_val <- 2 * as.numeric(auc_val) - 1
+
+gini_table <- tibble(
+  Proba = c("Ucząca", "Walidacyjna"),
+  AUC = c(as.numeric(auc_dev), as.numeric(auc_val)),
+  Gini = c(gini_dev, gini_val)
+)
+
+nice_kable(
+  gini_table,
+  full_width = FALSE,
+  caption = "AUC i Gini dla modelu"
+)
+```
+
+Miara Gini potwierdza wysoką jakość modelu. Niewielka różnica między próbą uczącą i walidacyjną wskazuje na brak przeuczenia.
+
+---
+
 ## Dodatkowe komentarze diagnostyczne
+
+Model charakteryzuje się:
+
+- wysoką zdolnością separacji (wysokie AUC i Gini)  
+- stabilnością między próbą uczącą i walidacyjną  
+- zgodnością znaków współczynników z intuicją biznesową  
+
+Brak oznak overfittingu oraz dobra interpretowalność czynią model odpowiednim do zastosowania scoringowego.
 
 # Funkcja scoringowa dla nowych danych
 
+```{r scoring_function}
+prepare_new_data <- function(new_data) {
+  new_data |>
+    mutate(
+      approved = dmy(approved),
+      risk_group = factor(risk_group, levels = c(1, 2, 3, 4), ordered = TRUE),
+      partner_ID = factor(partner_ID),
+      loan_type = factor(loan_type, levels = c("N", "U", "R")),
+
+      approved_month = factor(month(approved)),
+      approved_quarter = factor(quarter(approved)),
+      approved_wday = lubridate::wday(approved, label = TRUE, week_start = 1),
+
+      margin_rate = proposed_interest - cost_of_funds,
+      rate_vs_competitor = proposed_interest - compet_interest,
+      monthly_amount = loan_amount / loan_term,
+
+      refin_gap = if_else(
+        loan_type == "R",
+        proposed_interest - refin_interest,
+        NA_real_
+      ),
+
+      fico_x_term = FICO_score * loan_term,
+      amount_per_fico = loan_amount / FICO_score
+    ) |>
+    select(-ID, -approved)
+}
+```
+
+```{r score_new_data_function}
+score_new_data <- function(new_data) {
+  new_prepared <- prepare_new_data(new_data)
+
+  if (!"customer_accept" %in% names(new_prepared)) {
+    new_prepared <- new_prepared |>
+      mutate(customer_accept = 0)
+  }
+
+  score_result <- scorecard_ply(
+    new_prepared,
+    card,
+    only_total_score = TRUE
+  )
+
+  new_woe <- woebin_ply(
+    new_prepared,
+    bins_auto
+  )
+
+  probability <- predict(
+    final_model,
+    newdata = new_woe,
+    type = "response"
+  )
+
+  bind_cols(
+    new_data,
+    score_result,
+    tibble(predicted_probability = probability)
+  )
+}
+```
+
+Przygotowana funkcja `score_new_data()` umożliwia zastosowanie modelu do nowych danych. Funkcja wykonuje te same przekształcenia, które zostały zastosowane w zbiorze treningowym: zmianę typów zmiennych, utworzenie cech pochodnych, przypisanie kubełków, obliczenie punktacji oraz wyznaczenie przewidywanego prawdopodobieństwa akceptacji oferty.
+
+```{r scoring_function_example}
+example_scored <- score_new_data(train_raw[1:10, ])
+
+nice_kable(
+  example_scored,
+  full_width = TRUE,
+  caption = "Przykładowy wynik działania funkcji scoringowej"
+)
+```
+
+Wynikiem działania funkcji jest pierwotny zbiór danych rozszerzony o końcowy wynik punktowy oraz przewidywane prawdopodobieństwo akceptacji oferty. Dzięki temu model może zostać wykorzystany również dla zbioru testowego, który nie zawiera znanej wartości zmiennej celu.
+
+## Zapis modelu
+
+```{r save_model}
+saveRDS(card, "model_scorecard.rds")
+saveRDS(final_model, "model_logit.rds")
+saveRDS(bins_auto, "bins.rds")
+```
+
+Zapisano końcową kartę scoringową, model logistyczny oraz obiekt kubełkowania do plików .rds. Dzięki temu przygotowany model może zostać ponownie wczytany i wykorzystany do scoringu nowych danych bez konieczności ponownego trenowania modelu.
+
 # Wnioski
 
+W projekcie zbudowano model scoringowy przewidujący prawdopodobieństwo zaakceptowania oferty kredytu samochodowego przez klienta. Analiza została przeprowadzona zgodnie z klasycznym podejściem scorecardowym: wykonano wstępną analizę danych, inżynierię cech, pre-screening zmiennych, kubełkowanie, transformację WOE, estymację regresji logistycznej oraz przekształcenie modelu do postaci punktowej.
+
+Największe znaczenie w modelu miały zmienne opisujące parametry finansowe oferty oraz profil klienta, w szczególności `loan_amount`, `monthly_amount`, `rate_vs_competitor`, `compet_interest`, `risk_group`, `FICO_score`, `proposed_interest` oraz `refin_gap`. Oznacza to, że decyzja klienta zależy zarówno od atrakcyjności oferty kredytowej, jak i od charakterystyki klienta.
+
+Model osiągnął wysoką jakość predykcyjną. Wartość AUC wyniosła około 0,818, a współczynnik Giniego około 0,635. Zbliżone wyniki dla próby uczącej i walidacyjnej wskazują na stabilność modelu oraz brak wyraźnych oznak przeuczenia.
+
+Efektem końcowym projektu jest tabela scoringowa z punktami dla kubełków oraz funkcja scoringowa umożliwiająca zastosowanie modelu do nowych danych. Model może być wykorzystywany do szacowania prawdopodobieństwa akceptacji oferty kredytowej, jednak należy podkreślić, że nie jest to model ryzyka kredytowego, lecz model skłonności klienta do przyjęcia oferty.
